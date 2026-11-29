@@ -171,3 +171,5 @@ button.wx-chip:active { background: var(--fill-3); }
 .wx-crown .icon { width: 18px; height: 18px; }
 .wp-crown .icon { width: 16px; height: 16px; }
 .wx-reg { align-self: center; }
+.wx-uses { margin: 0; font-size: var(--fs-subhead); line-height: 1.42; color: var(--label); overflow-wrap: anywhere; }
+.wx-uses .wx-label { margin-right: 6px; }
