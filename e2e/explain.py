@@ -209,6 +209,13 @@ async def run(p, label, device):
     d = await open_panel()
     await d.get_by_role('heading', name='Dictionary').wait_for(timeout=10000)
     check(True, 'panel shows Dictionary')
+    dsec = d.locator('section[aria-label="Dictionary"]')
+    await dsec.locator('.wx-short').first.wait_for(timeout=10000)
+    short = await dsec.locator('.wx-short').first.inner_text()
+    check(0 < len(short) <= 60 and '(' not in short.replace('(a ', ''), f'Dictionary shows a short definition ({short!r})')
+    check(await dsec.locator('.wx-senses').count() == 0, 'full senses are folded by default')
+    await dsec.get_by_role('button', name='Full entry').click()
+    check(await dsec.locator('.wx-senses').count() >= 1, 'Full entry shows the full dictionary senses')
     await d.get_by_role('heading', name='Examples').wait_for(timeout=10000)
     check(await d.locator('.zh').count() >= 1, 'at least one example sentence')
 

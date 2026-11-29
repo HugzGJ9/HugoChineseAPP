@@ -10,9 +10,9 @@ import { PinyinChip, ZhBlock } from './ZhLine';
 import { CharactersSection } from './Characters';
 import { SimilarWords, UsedAs } from './Confuse';
 import { usagePatterns } from '../../lib/usage';
+import { shortDef } from '../../lib/shortdef';
 import './word.css';
 
-const FIRST = 6;
 const HAN_ONLY = /^\p{Script=Han}+$/u;
 
 /**
@@ -113,7 +113,6 @@ function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all:
   const measure = [...info.en, ...info.fr].filter((d) => !anyMatch || d.match !== 'other').flatMap((d) => d.measure);
   const measureUniq = measure.filter((m, i) => measure.findIndex((x) => x.hanzi === m.hanzi) === i);
   const total = primary.reduce((n, d) => n + d.senses.length, 0);
-  let budget = all ? Infinity : FIRST;
   const uses = useMemo(() => usagePatterns(info.word, info.examples.map((e) => e.zh)), [info]);
 
   if (list.length === 0) return <p className="wx-card wx-pad wx-dim">No dictionary entry for this word.</p>;
@@ -121,26 +120,27 @@ function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all:
     <div className="wx-card">
       {lang === 'fr' && !useFr && <p className="wx-row wx-note"><span className="tag">EN</span> No French entry in CFDICT.</p>}
       {primary.map((d, i) => {
-        const take = Math.max(0, Math.min(d.senses.length, budget));
-        budget -= take;
-        if (take === 0) return null;
+        if (!all) {
+          const short = shortDef(d.senses);
+          if (!short) return null;
+          return (
+            <div key={i} className="wx-row wx-reading">
+              {primary.length > 1 && <Pinyin text={d.pinyin} className="wx-rpy" />}
+              <p className="wx-short" lang={useFr ? 'fr' : 'en'}>{short}</p>
+            </div>
+          );
+        }
         return (
           <div key={i} className="wx-row wx-reading">
             {primary.length > 1 && <Pinyin text={d.pinyin} className="wx-rpy" />}
             <ol className="wx-senses" lang={useFr ? 'fr' : 'en'}>
-              {d.senses.slice(0, take).map((s, k) => (
+              {d.senses.map((s, k) => (
                 <li key={k}>{formatSense(s)}</li>
               ))}
             </ol>
           </div>
         );
       })}
-      {!all && total > FIRST && (
-        <button type="button" className="wx-row wx-action" onClick={onAll}>
-          Show all {total} senses
-          <Icon name="chevron-down" />
-        </button>
-      )}
       {uses.length > 0 && (
         <div className="wx-row">
           <UsedAs uses={uses} />
@@ -158,7 +158,13 @@ function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all:
           </div>
         </div>
       )}
-      {other.length > 0 && (
+      {!all && total > 0 && (
+        <button type="button" className="wx-row wx-action" onClick={onAll}>
+          Full entry
+          <Icon name="chevron-down" />
+        </button>
+      )}
+      {all && other.length > 0 && (
         <details className="wx-row wx-other">
           <summary>
             <span className="grow">Other readings ({other.length})</span>
