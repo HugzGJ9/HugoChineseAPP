@@ -243,6 +243,10 @@ async def run(p, label, device):
     want = ['Your list', 'Dictionary', 'Characters', 'Similar words', 'Examples']
     check(order == want, f'section order {order} == {want}')
     check(order.index('Dictionary') < order.index('Characters'), 'Dictionary comes before Characters')
+    full = await d.evaluate("el => [...el.querySelectorAll('section.wx-sec')].map((s) => s.getAttribute('aria-label'))")
+    ww = [i for i, n in enumerate(full) if n.startswith('Words with')]
+    check(full.index('Similar words') == full.index('Characters') + 1, f'Similar words comes right after Characters ({full})')
+    check(not ww or min(ww) > full.index('Similar words'), 'Words with X comes after Similar words')
     text = await d.inner_text()
     check('Claude' not in text, 'no "Claude" text in the panel')
     check(await d.get_by_role('button', name='Explain more').count() == 0, 'no Explain more button')

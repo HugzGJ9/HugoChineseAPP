@@ -70,9 +70,8 @@ function ExplainBody({ note, inline, mine, reading }: { note: Note; inline: bool
       )}
       <DictionarySection lookup={lookup} lang={lang} />
       {!grammar && lookup && (
-        <CharactersSection word={note.hanzi} reading={reading || note.pinyinNum || (lookup.ok ? lookup.info.en[0]?.pinyinNum : undefined)} excludeId={mine ? note.id : undefined} />
+        <CharactersSection word={note.hanzi} reading={reading || note.pinyinNum || (lookup.ok ? lookup.info.en[0]?.pinyinNum : undefined)} excludeId={mine ? note.id : undefined} after={<SimilarWords note={note} />} />
       )}
-      {!grammar && lookup && <SimilarWords note={note} />}
       <ExamplesSection lookup={lookup} lang={lang} head={head} pattern={pattern} />
     </div>
   );
