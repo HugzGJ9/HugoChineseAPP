@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-hw.mjs && node scripts/copy-kai.mjs && node scripts/build-cfdict.mjs && node scripts/build-lexicon.mjs && vite",
-    "build": "node scripts/copy-hw.mjs && node scripts/copy-kai.mjs && node scripts/build-cfdict.mjs && node scripts/build-lexicon.mjs && tsc --noEmit -p . && vite build",
+    "build": "node scripts/copy-hw.mjs && node scripts/copy-kai.mjs && node scripts/build-cfdict.mjs && node scripts/build-lexicon.mjs && node scripts/build-defs.mjs && tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "coverage": "vitest run --coverage --coverage.include=src/lib/** --coverage.reporter=text-summary"

@@ -188,6 +188,10 @@ async def run(p, label, device):
     b = await p.chromium.launch()
     ctx = await b.new_context(**(p.devices[device] if device else {'viewport': {'width': 1280, 'height': 800}}))
     pg = await ctx.new_page()
+    # A written definition for 朋友 (data/defs has HSK 5 words only); the shard is fixed by the code-point sum.
+    shard = format(sum(ord(c) for c in '朋友') % 16, 'x')
+    fake = json.dumps({'朋友': {'en': 'friend', 'eu': 'Someone you like and trust.'}})
+    await ctx.route(f'**/dict/d/{shard}.json', lambda r: r.fulfill(status=200, content_type='application/json', body=fake))
     await pg.goto(U)
     await pg.evaluate("navigator.serviceWorker.ready.then(() => 1)")
 
@@ -213,6 +217,8 @@ async def run(p, label, device):
     await dsec.locator('.wx-short').first.wait_for(timeout=10000)
     short = await dsec.locator('.wx-short').first.inner_text()
     check(0 < len(short) <= 60 and '(' not in short.replace('(a ', ''), f'Dictionary shows a short definition ({short!r})')
+    await dsec.locator('.wx-use').first.wait_for(timeout=10000)
+    check('Someone you like and trust.' in await dsec.locator('.wx-use').first.inner_text(), 'a written definition shows its usage line')
     check(await dsec.locator('.wx-senses').count() == 0, 'full senses are folded by default')
     await dsec.get_by_role('button', name='Full entry').click()
     check(await dsec.locator('.wx-senses').count() >= 1, 'Full entry shows the full dictionary senses')
