@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Note } from '../../lib/types';
 import { useApp, type Lang } from '../../lib/store';
-import { formatSense, lookupWord, type DictSense, type ExampleSentence, type Lookup } from '../../lib/lexicon';
+import { formatSense, lookupWord, type ExampleSentence, type Lookup, type WordInfo } from '../../lib/lexicon';
 import { patternChars } from '../../lib/grammar/list';
 import { Icon, Meaning, Pinyin } from '../common';
 import { WordNavHost, useWordNav } from './nav';
 import { PinyinChip, ZhBlock } from './ZhLine';
 import { CharactersSection } from './Characters';
-import { SimilarWords } from './Confuse';
+import { SimilarWords, UsedAs } from './Confuse';
+import { usagePatterns } from '../../lib/usage';
 import './word.css';
 
 const FIRST = 6;
@@ -101,7 +102,7 @@ function DictionarySection({ lookup, lang }: { lookup: Lookup | null; lang: Lang
   );
 }
 
-function DictBody({ info, lang, all, onAll }: { info: { en: DictSense[]; fr: DictSense[] }; lang: Lang; all: boolean; onAll: () => void }) {
+function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all: boolean; onAll: () => void }) {
   const nav = useWordNav();
   const useFr = lang === 'fr' && info.fr.length > 0;
   const list = useFr ? info.fr : info.en;
@@ -114,6 +115,7 @@ function DictBody({ info, lang, all, onAll }: { info: { en: DictSense[]; fr: Dic
   const measureUniq = measure.filter((m, i) => measure.findIndex((x) => x.hanzi === m.hanzi) === i);
   const total = primary.reduce((n, d) => n + d.senses.length, 0);
   let budget = all ? Infinity : FIRST;
+  const uses = useMemo(() => usagePatterns(info.word, info.examples.map((e) => e.zh)), [info]);
 
   if (list.length === 0) return <p className="wx-card wx-pad wx-dim">No dictionary entry for this word.</p>;
   return (
@@ -139,6 +141,11 @@ function DictBody({ info, lang, all, onAll }: { info: { en: DictSense[]; fr: Dic
           Show all {total} senses
           <Icon name="chevron-down" />
         </button>
+      )}
+      {uses.length > 0 && (
+        <div className="wx-row">
+          <UsedAs uses={uses} />
+        </div>
       )}
       {measureUniq.length > 0 && (
         <div className="wx-row wx-measure">

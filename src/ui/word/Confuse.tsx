@@ -1,18 +1,23 @@
-// "Similar words" (plan 2026-11-27 D3, D4): one list, no sentences. Sources, first match per word wins, max 6:
-// his own groups (Note.group / Note.set), his "Don't confuse" column (Note.confuse), then the offline dictionary.
+// "Similar words" (plan 2026-11-27 D3, D4; v3 2026-11-29): near-synonyms only, no sentences, max 6. Sources, first match
+// per word wins: his own groups (Note.group / Note.set), then offline dictionary words whose first senses share meaning
+// words with the headword (closest first). Each shows its definition and how it is used (usagePatterns, its own examples).
+// His "Don't confuse" column is no longer shown here (Hugo, 2026-11-29).
 import { useEffect, useState } from 'react';
 import { useApp, type Lang } from '../../lib/store';
-import { lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
-import { differenceLine, isSpoken, registerTag } from '../../lib/register';
+import { formatSense, lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
+import { isSpoken, registerTag } from '../../lib/register';
+import { meaningOverlap, usagePatterns } from '../../lib/usage';
 import type { Note } from '../../lib/types';
 import { Icon, Pinyin } from '../common';
 import { useWordNav, type WordEntry } from './nav';
 import { useVocab } from './vocab';
 
 const MAX = 6;
+/** Dictionary senses shown per similar word. */
+const SENSES = 3;
 
 interface Line { text: string; tag?: 'EN' | 'FR' }
-interface Item { word: string; pinyin: string; entry: WordEntry; spoken: boolean; written: boolean; lines: Line[]; dict?: boolean }
+interface Item { word: string; pinyin: string; entry: WordEntry; spoken: boolean; written: boolean; lines: Line[]; uses?: string[]; dict?: boolean }
 
 const primary = (list: DictSense[]) => {
   const m = list.filter((d) => d.match !== 'other');
@@ -52,74 +57,57 @@ export function SimilarWords({ note }: { note: Note }) {
       const out: Item[] = [];
       const has = (w: string) => w === note.hanzi || note.alts.includes(w) || out.some((o) => o.word === w);
       const room = () => out.length < MAX;
-      // (a) his own groups
+      const useFr = lang === 'fr';
+      // (a) his own groups: his meaning, plus how the word is used in its dictionary examples
       if (note.group || note.set) {
         for (const n of notes) {
           if (!room()) break;
           if (n.id === note.id || n.kind === 'grammar' || has(n.hanzi)) continue;
-          if ((note.group && n.group === note.group) || (note.set && n.set === note.set)) out.push(ownItem(n, lang));
-        }
-      }
-      // (b) his "Don't confuse" column
-      for (const c of note.confuse ?? []) {
-        if (!room()) break;
-        if (has(c.word)) continue;
-        const text: Line = lang === 'fr'
-          ? c.fr ? { text: c.fr } : c.en ? { text: c.en, tag: 'EN' } : { text: '' }
-          : c.en ? { text: c.en } : c.fr ? { text: c.fr, tag: 'FR' } : { text: '' };
-        const id = vocab.index.forms.get(c.word);
-        const mine = id ? vocab.byId.get(id) : undefined;
-        let pinyin = mine?.pinyin ?? '';
-        let pinyinNum: string | undefined = mine?.pinyinNum;
-        let senses: string[] | undefined;
-        if (!pinyin || (!c.register && !mine)) {
-          const l = await lookupWord(c.word, mine?.pinyinNum).catch(() => null);
-          if (l && l.ok) {
-            const d = primary(l.info.en)[0] ?? primary(l.info.fr)[0];
-            if (d && !pinyin) { pinyin = d.pinyin; pinyinNum = d.pinyinNum; }
-            senses = [...l.info.en, ...l.info.fr].flatMap((x) => x.senses);
+          if ((note.group && n.group === note.group) || (note.set && n.set === note.set)) {
+            const item = ownItem(n, lang);
+            const l = await lookupWord(n.hanzi, n.pinyinNum, n.alts).catch(() => null);
+            if (l && l.ok) item.uses = usagePatterns(l.info.word, l.info.examples.map((e) => e.zh));
+            out.push(item);
           }
         }
-        const reg = c.register;
-        out.push({
-          word: c.word,
-          pinyin,
-          entry: mine ? { t: 'note', note: mine } : { t: 'word', word: c.word, pinyinNum },
-          spoken: reg ? reg === 'spoken' : isSpoken(mine, senses),
-          written: reg ? reg === 'written' || reg === 'formal' : registerTag(mine, senses) !== undefined,
-          lines: text.text ? [text] : [],
-        });
       }
-      // (c) offline: what the other word means that the headword does not
+      // (b) offline: dictionary words with almost the same meaning (shared meaning words in the first senses), closest first
       if (room()) {
         const r = await similarWords(note.hanzi).catch(() => null);
         if (r && r.ok && r.words.some((w) => !has(w))) {
           const head = await lookupWord(note.hanzi, note.pinyinNum, note.alts).catch(() => null);
-          const useFr = lang === 'fr';
-          const headList = head && head.ok ? (useFr && head.info.fr.length ? head.info.fr : head.info.en) : [];
-          const headSenses = primary(headList).flatMap((d) => d.senses);
+          const headSenses = head && head.ok ? primary(head.info.en).flatMap((d) => d.senses) : [];
+          const found: { item: Item; score: number }[] = [];
           for (const w of r.words) {
-            if (!room()) break;
             if (has(w)) continue;
             const l = await lookupWord(w).catch(() => null);
             if (!l || !l.ok) continue;
+            const en = primary(l.info.en)[0];
+            const score = en ? meaningOverlap(headSenses, en.senses) : 0;
+            if (score === 0) continue;
             const fr = useFr && l.info.fr.length > 0;
-            const d = primary(fr ? l.info.fr : l.info.en)[0];
+            const d = fr ? primary(l.info.fr)[0] : en;
             if (!d) continue;
             const all = [...l.info.en, ...l.info.fr].flatMap((x) => x.senses);
-            const diff = differenceLine(headSenses, d.senses);
             const id = vocab.index.forms.get(w);
             const mine = id ? vocab.byId.get(id) : undefined;
-            out.push({
-              word: w,
-              pinyin: d.pinyin,
-              entry: { t: 'word', word: w, pinyinNum: d.pinyinNum },
-              spoken: isSpoken(mine, all),
-              written: registerTag(mine, d.senses) !== undefined,
-              lines: diff.length ? [{ text: diff.join('; '), tag: useFr && !fr ? 'EN' : undefined }] : [],
-              dict: true,
+            const def = d.senses.slice(0, SENSES).map(formatSense).join('; ');
+            found.push({
+              score,
+              item: {
+                word: w,
+                pinyin: d.pinyin,
+                entry: mine ? { t: 'note', note: mine } : { t: 'word', word: w, pinyinNum: d.pinyinNum },
+                spoken: isSpoken(mine, all),
+                written: registerTag(mine, d.senses) !== undefined,
+                lines: def ? [{ text: def, tag: useFr && !fr ? 'EN' : undefined }] : [],
+                uses: usagePatterns(l.info.word, l.info.examples.map((e) => e.zh)),
+                dict: true,
+              },
             });
           }
+          found.sort((a, b) => b.score - a.score);
+          for (const f of found) if (room()) out.push(f.item);
         }
       }
       return out;
@@ -151,10 +139,20 @@ export function SimilarWords({ note }: { note: Note }) {
             {s.lines.map((l, i) => (
               <p key={i} className="wx-cf-use" lang={l.tag ? l.tag.toLowerCase() : lang}>{l.tag && <span className="tag">{l.tag}</span>} {l.text}</p>
             ))}
+            {s.uses && s.uses.length > 0 && <UsedAs uses={s.uses} />}
           </li>
         ))}
       </ul>
       {list.some((s) => s.dict) && <p className="wx-foot">From the dictionary.</p>}
     </section>
+  );
+}
+
+/** "Used as 什么类型 · 种类很多": the word's common neighbours in its example sentences. */
+export function UsedAs({ uses }: { uses: string[] }) {
+  return (
+    <p className="wx-uses">
+      <span className="wx-label">Used as</span> <span className="zh" lang="zh-CN">{uses.join(' · ')}</span>
+    </p>
   );
 }

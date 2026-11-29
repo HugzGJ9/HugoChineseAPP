@@ -30,7 +30,7 @@ const STOP = new Set([
   'le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'et', 'ou', 'qn', 'qch', 'se', 's', 'en', 'au', 'aux', 'qui', 'que',
 ]);
 
-function words(sense: string): Set<string> {
+export function words(sense: string): Set<string> {
   const plain = sense.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').toLowerCase();
   const out = new Set<string>();
   for (const w of plain.split(/[^\p{L}]+/u)) if (w.length > 1 && !STOP.has(w)) out.add(w);
