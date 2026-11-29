@@ -8,6 +8,7 @@ import { lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
 import { isSpoken, registerTag } from '../../lib/register';
 import { meaningOverlap, usagePatterns } from '../../lib/usage';
 import { shortDef } from '../../lib/shortdef';
+import { defText, wordDef } from '../../lib/defs';
 import type { Note } from '../../lib/types';
 import { Icon, Pinyin } from '../common';
 import { useWordNav, type WordEntry } from './nav';
@@ -15,7 +16,7 @@ import { useVocab } from './vocab';
 
 const MAX = 6;
 
-interface Line { text: string; tag?: 'EN' | 'FR' }
+interface Line { text: string; tag?: 'EN' | 'FR'; use?: boolean }
 interface Item { word: string; pinyin: string; entry: WordEntry; spoken: boolean; written: boolean; lines: Line[]; uses?: string[]; dict?: boolean }
 
 const primary = (list: DictSense[]) => {
@@ -66,6 +67,11 @@ export function SimilarWords({ note }: { note: Note }) {
             const item = ownItem(n, lang);
             const l = await lookupWord(n.hanzi, n.pinyinNum, n.alts).catch(() => null);
             if (l && l.ok) item.uses = usagePatterns(l.info.word, l.info.examples.map((e) => e.zh));
+            const wd = await wordDef(n.hanzi);
+            if (wd) {
+              const t = defText(wd, lang);
+              if (t.use) item.lines.push({ text: t.use, tag: t.tag, use: true });
+            }
             out.push(item);
           }
         }
@@ -90,7 +96,10 @@ export function SimilarWords({ note }: { note: Note }) {
             const all = [...l.info.en, ...l.info.fr].flatMap((x) => x.senses);
             const id = vocab.index.forms.get(w);
             const mine = id ? vocab.byId.get(id) : undefined;
-            const def = shortDef(d.senses);
+            const wd = await wordDef(w);
+            const t = wd ? defText(wd, lang) : null;
+            const def = t ? t.def : shortDef(d.senses);
+            const defTag = t ? t.tag : useFr && !fr ? 'EN' : undefined;
             found.push({
               score,
               item: {
@@ -99,7 +108,7 @@ export function SimilarWords({ note }: { note: Note }) {
                 entry: mine ? { t: 'note', note: mine } : { t: 'word', word: w, pinyinNum: d.pinyinNum },
                 spoken: isSpoken(mine, all),
                 written: registerTag(mine, d.senses) !== undefined,
-                lines: def ? [{ text: def, tag: useFr && !fr ? 'EN' : undefined }] : [],
+                lines: [...(def ? [{ text: def, tag: defTag }] : []), ...(t?.use ? [{ text: t.use, tag: t.tag, use: true }] : [])],
                 uses: usagePatterns(l.info.word, l.info.examples.map((e) => e.zh)),
                 dict: true,
               },
@@ -136,7 +145,7 @@ export function SimilarWords({ note }: { note: Note }) {
               {!s.spoken && s.written && <span className="tag wx-reg">书面</span>}
             </div>
             {s.lines.map((l, i) => (
-              <p key={i} className="wx-cf-use" lang={l.tag ? l.tag.toLowerCase() : lang}>{l.tag && <span className="tag">{l.tag}</span>} {l.text}</p>
+              <p key={i} className={l.use ? 'wx-cf-use wx-use' : 'wx-cf-use'} lang={l.tag ? l.tag.toLowerCase() : lang}>{l.tag && <span className="tag">{l.tag}</span>} {l.text}</p>
             ))}
             {s.uses && s.uses.length > 0 && <UsedAs uses={s.uses} />}
           </li>

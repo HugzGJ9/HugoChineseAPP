@@ -11,6 +11,7 @@ import { CharactersSection } from './Characters';
 import { SimilarWords, UsedAs } from './Confuse';
 import { usagePatterns } from '../../lib/usage';
 import { shortDef } from '../../lib/shortdef';
+import { defText, wordDef, type WordDef } from '../../lib/defs';
 import './word.css';
 
 const HAN_ONLY = /^\p{Script=Han}+$/u;
@@ -114,12 +115,29 @@ function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all:
   const measureUniq = measure.filter((m, i) => measure.findIndex((x) => x.hanzi === m.hanzi) === i);
   const total = primary.reduce((n, d) => n + d.senses.length, 0);
   const uses = useMemo(() => usagePatterns(info.word, info.examples.map((e) => e.zh)), [info]);
+  const [def, setDef] = useState<WordDef | null>(null);
+  useEffect(() => {
+    let live = true;
+    setDef(null);
+    wordDef(info.word).then((d) => live && setDef(d));
+    return () => {
+      live = false;
+    };
+  }, [info.word]);
+  const written = def ? defText(def, lang) : null;
 
   if (list.length === 0) return <p className="wx-card wx-pad wx-dim">No dictionary entry for this word.</p>;
   return (
     <div className="wx-card">
       {lang === 'fr' && !useFr && <p className="wx-row wx-note"><span className="tag">EN</span> No French entry in CFDICT.</p>}
+      {!all && written && (
+        <div className="wx-row wx-reading" lang={written.tag ? 'en' : lang}>
+          <p className="wx-short">{written.tag && <span className="tag">{written.tag}</span>} {written.def}</p>
+          {written.use && <p className="wx-use">{written.use}</p>}
+        </div>
+      )}
       {primary.map((d, i) => {
+        if (!all && written) return null;
         if (!all) {
           const short = shortDef(d.senses);
           if (!short) return null;

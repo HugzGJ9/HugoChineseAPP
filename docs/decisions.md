@@ -152,3 +152,7 @@
 - **AGENT-2. Fable is an escalation step, never a default:** only for architect or engineer on data/sync/format work,
   after opus fails twice. The app is small; the top tier pays off only where a mistake could lose Hugo's data.
   Source: CLAUDE.md "How work is run", 2026-11-20.
+
+
+## 2026-11-29 — Written word definitions
+Short definitions + one usage line per word (EN/FR) live in `data/defs/*.tsv` (generic HSK words, no personal data), built to `public/dict/d/` (16 shards, code-point sum % 16). The panel prefers them over the dictionary; missing words fall back to `shortDef` of CC-CEDICT/CFDICT. Additive: old app versions ignore `dict/d`.
