@@ -163,3 +163,268 @@
 地位	status; standing	Your rank compared with others: 社会地位, 地位很高.	position ; rang	Le rang face aux autres : 社会地位.
 种类	kind; variety	How many kinds exist: 种类很多.	sorte ; variété	Combien de sortes : 种类很多.
 类型	type	Which type something is: 什么类型的人, 电影类型.	type	De quel type : 什么类型的人.
+过分	excessive	Going too far, often criticism: 太过分了!	excessif	Dépasser les bornes : 太过分了 !
+杀	to kill	Kill a person or animal: 杀人, 杀鸡.	tuer	Tuer une personne, un animal : 杀人.
+节省	to save; to economise	Time, money, energy: 节省时间. 节约 is more formal.	économiser	Temps, argent : 节省时间. 节约 est plus formel.
+舍不得	can't bear to	Hate to part with or spend: 舍不得走, 舍不得花钱.	ne pas se résoudre à	Ne pas vouloir quitter ou dépenser : 舍不得走.
+大厦	large building	Tall office or apartment building, often in names.	immeuble ; tour	Grand immeuble, souvent dans les noms.
+深刻	profound	Impressions, meaning, lessons: 印象深刻.	profond	Impressions, sens, leçons : 印象深刻.
+投入	to put into; devoted	Invest time or money; fully absorbed: 投入资金, 很投入.	investir ; absorbé	Mettre du temps, de l'argent ; très impliqué : 很投入.
+投资	to invest; investment	Money for profit: 投资股票.	investir ; investissement	Argent pour un profit : 投资股票.
+招待	to host; to serve	Look after guests: 招待客人.	recevoir ; servir	S'occuper des invités : 招待客人.
+发票	invoice; receipt	Official tax receipt in China: 开发票.	facture	Reçu fiscal officiel : 开发票.
+问候	to greet; regards	Send greetings: 代我问候他.	saluer ; salutations	Transmettre ses salutations : 代我问候他.
+全面	comprehensive	Covering every side: 全面发展. Opposite of 片面.	complet ; global	Sous tous les angles : 全面发展. Contraire de 片面.
+措施	measure	Official steps taken: 采取措施.	mesure	Mesures prises : 采取措施.
+失业	to lose one's job	Be unemployed: 他失业了, 失业率.	être au chômage	Perdre son emploi : 失业率.
+怀孕	to be pregnant	怀孕三个月.	être enceinte	怀孕三个月.
+寻找	to look for	Written 找: 寻找机会.	chercher	找 en plus écrit : 寻找机会.
+似乎	seemingly	It seems, not sure: 他似乎不高兴.	apparemment	Il semble, sans certitude : 他似乎不高兴.
+歪	crooked	Not straight: 画挂歪了.	de travers	Pas droit : 画挂歪了.
+原料	raw material	Input for production.	matière première	Pour la production.
+玩具	toy	Children's toys.	jouet	Jouets d'enfants.
+鞭炮	firecrackers	Set off at festivals: 放鞭炮.	pétards	Aux fêtes : 放鞭炮.
+相当	quite; equivalent	Fairly (相当好), or equal to (相当于).	assez ; équivalent	Assez (相当好), ou équivaut à (相当于).
+硬件	hardware	Computer parts; also facilities.	matériel	Composants ; aussi équipements.
+软件	software	Programs and apps.	logiciel	Programmes, applis.
+决赛	final	Last match of a contest: 进入决赛.	finale	Dernier match : 进入决赛.
+冠军	champion	Winner, first place: 得冠军.	champion	Premier : 得冠军.
+比赛	match; competition	Any contest: 参加比赛.	match ; compétition	Toute compétition : 参加比赛.
+预赛	preliminary round	Qualifying round before the final.	éliminatoires	Tours avant la finale.
+整齐	neat; orderly	Things in good order: 摆得很整齐.	bien rangé	En ordre : 摆得很整齐.
+不如	not as good as	A 不如 B; or "better to": 不如我们走吧.	moins bien que	A 不如 B ; ou « autant » : 不如我们走吧.
+发明	to invent; invention	Create something new: 发明电话. 发现 = discover.	inventer ; invention	Créer du neuf : 发明电话. 发现 = découvrir.
+面积	area	Surface size: 面积很大.	superficie	Taille d'une surface : 面积很大.
+推广	to promote; to spread	Make widely used: 推广普通话.	promouvoir ; diffuser	Rendre répandu : 推广普通话.
+动画片	cartoon	Animated film or series.	dessin animé	Film ou série animée.
+幻想	fantasy; to dream	Imagined, often unrealistic: 不要幻想.	illusion ; rêver	Imaginé, souvent irréaliste : 不要幻想.
+幻觉	hallucination	Perceiving what is not there.	hallucination	Percevoir ce qui n'existe pas.
+糟糕	terrible; oh no	Spoken, things went wrong: 糟糕! 太糟糕了.	mince ; affreux	Oral, ça tourne mal : 糟糕 !
+微笑	smile	Gentle smile: 面带微笑.	sourire	Sourire doux : 面带微笑.
+收获	harvest; gains	Crops, or what you got out of something: 很有收获.	récolte ; bénéfice	Récolte, ou ce qu'on a gagné : 很有收获.
+中心	centre	Middle or institution: 市中心, 购物中心.	centre	Milieu ou institution : 市中心.
+胡同	alley	Narrow Beijing lane.	ruelle	Ruelle de Pékin.
+摇	to shake; to wave	摇头 = shake head, 摇手.	secouer ; agiter	摇头 = secouer la tête.
+王子	prince	King's son.	prince	Fils du roi.
+化学	chemistry	Science subject.	chimie	Matière scientifique.
+骨头	bone	Bones of body or meat.	os	Os du corps ou de la viande.
+装	to install; to pack; to pretend	Load in (装箱), install (装软件), fake (装病).	installer ; charger ; feindre	Charger, installer (装软件), faire semblant (装病).
+道德	morality	Ethics: 有道德, 道德问题.	morale	Éthique : 道德问题.
+主人	owner; host	Host of guests, or owner of a pet.	propriétaire ; hôte	Hôte, ou maître d'un animal.
+长辈	elders	Older family generation.	aînés	Génération plus âgée.
+一辈子	a lifetime	All one's life: 一辈子都不会忘.	toute une vie	Toute la vie : 一辈子都不会忘.
+哪怕	even if	Spoken, with 也: 哪怕下雨也去.	même si	Oral, avec 也 : 哪怕下雨也去.
+墙	wall	Wall of a room or building.	mur	Mur d'une pièce.
+成就	achievement	Big accomplishments: 取得成就.	réussite	Grandes réalisations : 取得成就.
+稳定	stable	Prices, jobs, feelings: 工作稳定.	stable	Prix, emploi : 工作稳定.
+时代	era	Historical age: 新时代, 时代变了.	époque	Époque : 时代变了.
+个人	individual; personal	Oneself as opposed to a group: 个人意见.	individu ; personnel	Soi face au groupe : 个人意见.
+包括	to include	List the parts: 包括我在内.	inclure	Énumère : 包括我在内.
+开放	to open up	Open to the public or to the world: 对外开放.	ouvrir	Ouvert au public : 对外开放.
+开放政策	opening-up policy	China's reform policy since 1978.	politique d'ouverture	Réforme chinoise depuis 1978.
+看不起	to look down on	Despise someone: 别看不起人.	mépriser	Regarder de haut : 别看不起人.
+看得起	to think highly of	Respect someone.	estimer	Respecter quelqu'un.
+透明	transparent	See-through, or open: 透明度.	transparent	Qu'on voit à travers ; ouvert.
+夏令营	summer camp	For children in holidays.	colonie de vacances	Pour les enfants l'été.
+尽力	to do one's best	我会尽力.	faire de son mieux	我会尽力.
+请求	to request	Formal ask: 请求帮助.	demander ; requête	Demande formelle : 请求帮助.
+模特	model	Fashion model.	mannequin	Mannequin de mode.
+证据	evidence	Proof in a case: 没有证据.	preuve	Preuve : 没有证据.
+证明	to prove; certificate	Show it's true, or a document: 证明自己.	prouver ; attestation	Démontrer, ou document : 证明自己.
+怪不得	no wonder	Now I see why: 怪不得他不来.	pas étonnant	Je comprends : 怪不得他不来.
+国王	king	Monarch.	roi	Monarque.
+青春	youth	Youthful years: 青春期.	jeunesse	Années de jeunesse : 青春期.
+夹子	clip	Clip or clamp.	pince	Pince, attache.
+女士	lady; Ms	Polite for women: 女士们.	madame	Poli : 女士们.
+利润	profit	Money earned after costs.	bénéfice	Gain après coûts.
+等于	to equal	Maths or "amounts to": 一加一等于二.	égaler	Maths ou « revient à » : 一加一等于二.
+疯狂	crazy	Frenzied, extreme: 疯狂购物.	fou ; frénétique	Excessif : 疯狂购物.
+重大	major	Important events or decisions: 重大决定.	majeur	Événements, décisions : 重大决定.
+冰激凌	ice cream	Also 冰淇淋.	glace	Aussi 冰淇淋.
+舒适	comfortable	Written 舒服: 舒适的环境.	confortable	舒服 en écrit : 舒适的环境.
+递	to hand over	Pass by hand: 递给我.	passer ; tendre	Passer à la main : 递给我.
+想念	to miss	Miss people or places: 想念家人.	manquer	Quelqu'un ou un lieu nous manque : 想念家人.
+出席	to attend	Formal events: 出席会议.	assister	Événements officiels : 出席会议.
+批	batch; to criticise	Measure word for groups (一批货); also to approve or criticise.	lot ; critiquer	Classificateur de lots (一批货) ; aussi approuver.
+字幕	subtitles	On films: 中文字幕.	sous-titres	Films : 中文字幕.
+浓	thick; strong	Tea, coffee, smell, interest: 浓茶. Opposite of 淡.	épais ; fort	Thé, odeur : 浓茶. Contraire de 淡.
+分布	distribution	How things are spread out: 分布在各地.	répartition	Comment c'est réparti : 分布在各地.
+紧急	urgent	Emergency situations: 紧急情况.	urgent	Situations d'urgence : 紧急情况.
+限制	to restrict	Limits on time, number, freedom: 限制时间.	limiter	Limites de temps, de nombre : 限制时间.
+观点	viewpoint	A specific opinion: 我的观点.	point de vue	Une opinion : 我的观点.
+虚心	open-minded	Humble and willing to learn: 虚心学习.	modeste ; ouvert	Humble, prêt à apprendre : 虚心学习.
+谦虚	modest	Doesn't brag: 他很谦虚.	modeste	Ne se vante pas : 他很谦虚.
+赞美	to praise	Admire with words, also nature, beauty: 赞美大自然.	louer ; célébrer	Admirer en paroles : 赞美大自然.
+夸奖	to compliment	Praise someone, spoken: 老师夸奖他.	complimenter	Féliciter, oral : 老师夸奖他.
+表扬	to praise publicly	By a teacher or boss, in front of others.	féliciter publiquement	Par un professeur ou un chef, devant tous.
+称赞	to commend	Speak highly of someone's actions.	louer ; saluer	Dire du bien des actes.
+配合	to cooperate	Work together for one goal: 配合工作.	coopérer	Travailler ensemble : 配合工作.
+控制	to control	Keep in check: 控制情绪.	contrôler	Maîtriser : 控制情绪.
+胆小鬼	coward	Spoken insult.	trouillard	Insulte orale.
+农民	farmer	Peasant, rural worker.	paysan	Agriculteur.
+灾害	disaster	Natural disasters: 自然灾害.	catastrophe	Naturelles : 自然灾害.
+火灾	fire (disaster)	A building fire.	incendie	Feu de bâtiment.
+议论	to discuss; to gossip	Talk about others: 大家在议论他.	discuter ; jaser	Parler d'autrui : 大家在议论他.
+生产	to produce	Physical, industrial output: 生产汽车.	produire	Production physique : 生产汽车.
+法院	court	Court of law.	tribunal	Tribunal.
+玻璃	glass	The material.	verre	Le matériau.
+吻	kiss; to kiss	Also 亲.	baiser ; embrasser	Aussi 亲.
+如何	how	Written 怎么: 如何解决.	comment	怎么 en écrit : 如何解决.
+淡	light; bland	Taste, colour, feelings: 太淡了. Opposite of 浓/咸.	léger ; fade	Goût, couleur : 太淡了.
+打喷嚏	to sneeze	Spoken.	éternuer	Oral.
+石头	stone	A rock.	pierre	Caillou.
+承认	to admit	Accept a fact or fault: 承认错误. Opposite of 否认.	reconnaître ; avouer	Admettre : 承认错误. Contraire de 否认.
+支票	cheque	Bank cheque.	chèque	Chèque bancaire.
+搜索	to search	Online or a place: 上网搜索.	rechercher	En ligne ou un lieu : 上网搜索.
+简直	simply; just	Emphatic exaggeration: 简直不敢相信.	carrément	Exagération : 简直不敢相信.
+日期	date	Calendar date: 出生日期.	date	Date du calendrier : 出生日期.
+经营	to run (a business)	Manage a shop or company.	gérer ; exploiter	Gérer une boutique.
+权利	right	A legal right: 你有权利. 权力 = power.	droit	Un droit : 你有权利. 权力 = pouvoir.
+缺乏	to lack	Written, abstract: 缺乏经验.	manquer de	Écrit, abstrait : 缺乏经验.
+幅	measure word: pictures	Paintings, maps: 一幅画.	classificateur : tableaux	Tableaux, cartes : 一幅画.
+玉米	corn	Maize.	maïs	Maïs.
+了不起	amazing	Admirable person or act: 真了不起!	formidable	Personne admirable : 真了不起 !
+刺激	to stimulate; thrilling	Exciting or irritating: 很刺激.	stimuler ; excitant	Excitant ou irritant : 很刺激.
+比例	ratio	Proportion: 男女比例.	proportion	Rapport : 男女比例.
+戒指	ring	Jewellery: 结婚戒指.	bague	Bijou : 结婚戒指.
+发愁	to worry	Fret about a problem: 为钱发愁.	se faire du souci	Pour un problème : 为钱发愁.
+背	back; to carry on back	bèi: back, memorise (背书). bēi: carry (背包).	dos ; porter sur le dos	bèi : dos, apprendre par cœur. bēi : porter.
+蝴蝶	butterfly	Insect.	papillon	Insecte.
+抄	to copy	Copy by hand or cheat: 抄作业.	copier	À la main, ou tricher : 抄作业.
+文件	document; file	Paper or computer file.	document ; fichier	Papier ou informatique.
+悠久	long-standing	History, tradition: 历史悠久.	ancien ; millénaire	Histoire : 历史悠久.
+竹子	bamboo	Plant.	bambou	Plante.
+手指	finger	Fingers of the hand.	doigt	Doigts de la main.
+平常	usual; ordinary	Normally, everyday: 平常我很早起.	habituel	D'habitude : 平常我很早起.
+犹豫	to hesitate	Can't decide: 别犹豫了.	hésiter	Indécis : 别犹豫了.
+熬夜	to stay up late	Spoken: 别熬夜.	veiller tard	Oral : 别熬夜.
+婚礼	wedding	Ceremony: 参加婚礼.	mariage (cérémonie)	参加婚礼.
+提纲	outline	Plan for a text or talk.	plan	Plan d'un texte.
+猴子	monkey	Animal.	singe	Animal.
+接触	to come into contact	Touch, or have dealings with: 接触新东西.	contact ; côtoyer	Toucher, fréquenter : 接触新东西.
+冷淡	cold; indifferent	Unfriendly manner: 态度冷淡.	froid ; distant	Attitude froide : 态度冷淡.
+形成	to form	Take shape: 形成习惯.	former	Prendre forme : 形成习惯.
+开幕式	opening ceremony	Big events.	cérémonie d'ouverture	Grands événements.
+项链	necklace	Jewellery.	collier	Bijou.
+反而	instead; on the contrary	Result opposite to expected: 吃药反而更难受.	au contraire	Résultat inverse : 吃药反而更难受.
+闯	to rush; to venture	Charge in, or make your way: 闯红灯, 出去闯一闯.	foncer ; tenter sa chance	Forcer, ou se lancer : 闯红灯.
+闯一闯	to try one's luck	Go out and make your way.	tenter sa chance	Se lancer dans le monde.
+去世	to pass away	Polite for die.	décéder	Poli pour mourir.
+叙述	to narrate	Tell events in order: 叙述经过.	relater	Raconter dans l'ordre : 叙述经过.
+往返	round trip	Go and back: 往返票.	aller-retour	往返票.
+冲	to rush; to rinse	Dash forward, or wash with water: 冲过去, 冲咖啡.	foncer ; rincer	Se précipiter, ou verser de l'eau : 冲咖啡.
+吓	to frighten	吓了一跳 = got a fright.	effrayer	吓了一跳 = sursauter.
+干脆	simply; straightforward	Just do it: 干脆别去了.	carrément ; franc	Trancher : 干脆别去了.
+口味	taste	Flavour preference: 合口味.	goût	Préférence de goût : 合口味.
+乙	B; second	Second in a list: 甲乙丙.	B ; deuxième	Second d'une liste : 甲乙丙.
+始终	from start to finish	Always, unchanged throughout: 始终不变.	du début à la fin	Toujours, sans changer : 始终不变.
+追	to chase	Run after; to court: 追他, 追星.	poursuivre	Courir après ; draguer : 追星.
+思考	to think deeply	Reflect: 认真思考.	réfléchir	Réfléchir : 认真思考.
+丝绸	silk	Fabric.	soie	Tissu.
+装修	to renovate	Decorate a home: 装修房子.	rénover	Refaire un logement : 装修房子.
+晕	dizzy	头晕; 晕车 = carsick.	étourdi	头晕 ; 晕车 = mal des transports.
+结构	structure	How parts are organised: 句子结构.	structure	Organisation : 句子结构.
+反映	to reflect; to report	Show or report a situation: 反映问题.	refléter ; signaler	Montrer, signaler : 反映问题.
+硬	hard	Not soft: 太硬了. Opposite of 软.	dur	Pas mou : 太硬了. Contraire de 软.
+形象	image	How someone appears to others: 公司形象.	image	Image publique : 公司形象.
+娶	to marry (a wife)	A man marries: 娶她. A woman: 嫁.	épouser (une femme)	Un homme : 娶她. Une femme : 嫁.
+逗	to tease; funny	Make laugh: 逗他玩, 很逗.	taquiner ; drôle	Faire rire : 很逗.
+国庆节	National Day	1 October.	Fête nationale	1er octobre.
+纪律	discipline	Rules people must obey: 遵守纪律.	discipline	Règles : 遵守纪律.
+果然	as expected	Just as predicted: 果然下雨了.	comme prévu	Comme on l'avait dit : 果然下雨了.
+废话	nonsense	Pointless talk: 别说废话.	bêtises	Paroles inutiles : 别说废话.
+洒	to spill; to sprinkle	Liquid spills: 水洒了.	renverser ; arroser	Liquide renversé : 水洒了.
+商品	goods	Things for sale.	marchandise	Articles à vendre.
+公主	princess	King's daughter.	princesse	Fille du roi.
+平衡	balance	Physical or abstract: 保持平衡.	équilibre	Physique ou abstrait : 保持平衡.
+成立	to establish	Found an organisation: 公司成立.	fonder	Créer une organisation : 公司成立.
+蜜蜂	bee	Insect.	abeille	Insecte.
+导演	director	Film director, or to direct.	réalisateur	Cinéma, ou réaliser.
+人口	population	Number of people.	population	Nombre d'habitants.
+争论	to argue; debate	Disagree in words: 争论不休.	débattre	Être en désaccord : 争论不休.
+激烈	intense; fierce	Competition, debate: 竞争激烈.	intense ; acharné	Compétition, débat : 竞争激烈.
+经典	classic	Timeless work: 经典电影.	classique	Œuvre de référence : 经典电影.
+出口	exit; export	Way out, or sell abroad. Opposite of 进口/入口.	sortie ; exporter	Sortie, ou export. Contraire de 进口.
+项目	project; item	A project or event: 体育项目.	projet ; épreuve	Projet, épreuve : 体育项目.
+手续	formalities	Paperwork: 办手续.	formalités	Démarches : 办手续.
+教练	coach	Sports coach.	entraîneur	Sport.
+夸	to praise; to boast	Praise others, or brag: 夸他, 夸口.	louer ; se vanter	Complimenter, ou se vanter.
+如今	nowadays	Written 现在, vs the past.	de nos jours	现在 en écrit, opposé au passé.
+描写	to describe	In writing: 描写人物.	décrire	À l'écrit : 描写人物.
+与其	rather than	与其 A，不如 B.	plutôt que	与其 A，不如 B.
+粗糙	rough	Surfaces or work: 做工粗糙.	rugueux ; grossier	Surfaces, travail : 做工粗糙.
+非	not; non-	Written: 非常, 非…不可.	non ; ne pas	Écrit : 非…不可.
+谈判	to negotiate	Formal talks: 商业谈判.	négocier	Négociations : 商业谈判.
+毕竟	after all	Reminds of a key fact: 他毕竟是孩子.	après tout	Rappelle un fait : 他毕竟是孩子.
+果实	fruit	Fruit of a plant, or results.	fruit	D'une plante, ou résultats.
+主任	director; head	Head of a department.	directeur ; chef	Chef de service.
+的确	indeed	Confirms: 的确不错.	en effet	Confirme : 的确不错.
+规矩	rules; well-behaved	Etiquette, manners: 守规矩.	règles ; sage	Bonnes manières : 守规矩.
+套	set; cover	Measure word for sets (一套房子); to put on a cover.	ensemble ; housse	Classificateur (一套房子) ; housse.
+拐弯	to turn a corner	Driving or walking: 向左拐弯.	tourner	Au coin : 向左拐弯.
+操心	to worry about	Take pains over: 别为我操心.	se tracasser	S'inquiéter pour : 别为我操心.
+闻	to smell	Use your nose: 闻一闻.	sentir	Avec le nez : 闻一闻.
+锅	pot; wok	For cooking.	casserole ; wok	Pour cuisiner.
+沙滩	beach	Sandy beach.	plage	Plage de sable.
+胃	stomach	胃疼 = stomach ache.	estomac	胃疼 = mal à l'estomac.
+蛇	snake	Animal.	serpent	Animal.
+披	to drape over	Over the shoulders: 披着外套.	mettre sur les épaules	披着外套.
+平	flat; level	Surface, or draw (score).	plat ; égal	Surface, ou égalité.
+缓解	to relieve	Pain, pressure, traffic: 缓解压力.	soulager	Douleur, stress : 缓解压力.
+捐	to donate	Money, blood: 捐钱.	donner	Argent, sang : 捐钱.
+欣赏	to appreciate	Enjoy art, or admire a person: 欣赏音乐.	apprécier	Art, ou admirer : 欣赏音乐.
+威胁	to threaten	Threat or danger: 受到威胁.	menacer	Menace : 受到威胁.
+至今	until now	Up to today: 至今没回.	jusqu'à présent	Jusqu'à aujourd'hui.
+代替	to replace	Take someone's place: 我代替他去.	remplacer	Prendre la place : 我代替他去.
+假如	if; supposing	Written 如果.	si ; supposons	如果 en écrit.
+退休	to retire	Stop working at old age.	prendre sa retraite	Arrêter de travailler.
+实用	practical	Useful in real life: 很实用.	pratique	Utile au quotidien : 很实用.
+抽屉	drawer	In a desk or cabinet.	tiroir	De bureau, de meuble.
+剪刀	scissors	一把剪刀.	ciseaux	一把剪刀.
+紫	purple	Colour.	violet	Couleur.
+宣传	publicity; to promote	Spread a message: 宣传活动.	propagande ; promouvoir	Diffuser un message : 宣传活动.
+收据	receipt	Proof of payment.	reçu	Preuve de paiement.
+劝	to advise; to urge	Try to persuade: 劝他别喝酒.	conseiller ; exhorter	Essayer de convaincre : 劝他别喝酒.
+痛苦	pain; painful	Physical or emotional suffering.	souffrance	Physique ou morale.
+恋爱	romance; to be in love	谈恋爱 = be in a relationship.	amour ; être amoureux	谈恋爱 = sortir ensemble.
+本质	essence	What something really is: 问题的本质.	essence ; nature	Le fond : 问题的本质.
+除夕	New Year's Eve	Eve of Chinese New Year.	réveillon du Nouvel An	Veille du Nouvel An chinois.
+形势	situation	Overall state of affairs: 经济形势.	situation	Conjoncture : 经济形势.
+商务	business	Commercial affairs: 商务旅行.	affaires	Commerce : 商务旅行.
+轻易	easily; lightly	Usually negative: 不要轻易相信.	facilement ; à la légère	Souvent négatif : 不要轻易相信.
+本领	skill	Ability you have: 有本领.	talent ; capacité	Savoir-faire : 有本领.
+青	blue-green; young	Nature colour, youth: 青山, 青年.	bleu-vert ; jeune	Couleur nature, jeunesse : 青年.
+堆	pile	Heap, measure word: 一堆书.	tas	Monceau : 一堆书.
+促使	to prompt	Cause someone to act: 促使他改变.	pousser à	Amener à agir : 促使他改变.
+外公	grandfather (maternal)	Mother's father.	grand-père maternel	Père de la mère.
+胃口	appetite	Desire to eat, or interest: 没胃口.	appétit	Envie de manger : 没胃口.
+盆	basin	Tub or pot: 花盆.	bassine ; pot	花盆 = pot de fleur.
+违反	to violate	Rules, laws: 违反规定.	enfreindre	Règles, lois : 违反规定.
+坚决	firm; resolute	Determined attitude: 坚决反对.	ferme ; résolu	Attitude décidée : 坚决反对.
+吹	to blow	Wind, breath, also brag: 吹牛.	souffler	Vent, souffle ; se vanter : 吹牛.
+资料	materials; data	Documents, information: 查资料.	documentation	Documents, infos : 查资料.
+好奇	curious	Wants to know: 对…好奇.	curieux	Veut savoir : 对…好奇.
+陆地	land	Dry land, vs sea.	terre ferme	Par opposition à la mer.
+劳驾	excuse me	Polite request, northern China.	excusez-moi	Demande polie, nord de la Chine.
+阶段	stage	A phase: 第一阶段.	étape ; phase	第一阶段.
+运输	to transport	Goods, passengers: 运输公司.	transporter	Marchandises : 运输公司.
+随时	at any time	Whenever: 随时联系我.	à tout moment	随时联系我.
+在于	to lie in	The key is in: 问题在于…	résider dans	Le point est : 问题在于…
+原则	principle	Rule you keep: 有原则.	principe	Règle qu'on suit : 有原则.
+地道	authentic	dìdao: genuine, real: 地道的北京菜.	authentique	dìdao : vrai : 地道的北京菜.
+汇率	exchange rate	Currency rate.	taux de change	Monnaies.
+预防	to prevent	Stop before it happens: 预防感冒.	prévenir	Éviter à l'avance : 预防感冒.
+自豪	proud	Proud of something good: 为你自豪. 骄傲 can mean arrogant.	fier	Fier de : 为你自豪. 骄傲 peut être arrogant.
+香肠	sausage	Food.	saucisse	Aliment.
+阻止	to stop; to prevent	Stop someone doing: 阻止他.	empêcher	Arrêter quelqu'un : 阻止他.
+模仿	to imitate	Copy behaviour or style.	imiter	Copier un style.
+高级	advanced; high-end	Level or quality: 高级酒店.	supérieur ; haut de gamme	Niveau, qualité : 高级酒店.
+结论	conclusion	Result of reasoning: 得出结论.	conclusion	得出结论.
+甲	A; first	First in a list; also shell.	A ; premier	Premier d'une liste ; carapace.
+巨大	huge	Size or effect: 巨大的变化.	énorme	Taille, effet : 巨大的变化.
+打听	to ask around	Find out information: 打听消息.	se renseigner	Glaner des infos : 打听消息.
+度过	to spend (time)	Get through a period: 度过假期.	passer (du temps)	Traverser une période : 度过假期.
+主动	on one's own initiative	Act without being asked: 主动帮忙. Opposite of 被动.	de sa propre initiative	Sans qu'on le demande : 主动帮忙.
+神秘	mysterious	Hidden, unknown.	mystérieux	Caché, inconnu.
+情绪	mood; emotions	Emotional state: 情绪不好.	humeur ; émotions	État émotionnel : 情绪不好.
+盖	to cover; to build	Lid, cover, build a house: 盖房子.	couvrir ; construire	Couvercle, bâtir : 盖房子.
