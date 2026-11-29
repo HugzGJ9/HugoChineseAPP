@@ -2,6 +2,7 @@
 // that contain the character). Plan 2026-11-23 D7, D8, D12. Meaning only: no radicals or components.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp, type Lang } from '../../lib/store';
+import { shortDef } from '../../lib/shortdef';
 import { charGloss, charWords, lookupWord, type CharLookup, type CharWord, type DictSense } from '../../lib/lexicon';
 import { vocabWithChar } from '../../lib/sentence';
 import { numberedToMarked } from '../../lib/pinyin';
@@ -69,7 +70,7 @@ function CardsSection({ chars }: { chars: { ch: string; syllable?: string }[] })
         const useFr = !!fr;
         const d = fr ?? pickSenses(r.info.en, syllable);
         const num = syllable ?? d?.pinyinNum.split(/\s+/)[0] ?? '';
-        return { ch, syllable: syllable ?? (num || undefined), meaning: d ? charGloss(d.senses, 3) : '', tag: lang === 'fr' && !useFr ? 'EN' : undefined, reading: num };
+        return { ch, syllable: syllable ?? (num || undefined), meaning: d ? shortDef(d.senses) || charGloss(d.senses, 3) : '', tag: lang === 'fr' && !useFr ? 'EN' : undefined, reading: num };
       }),
     ).then((c) => live && setCards(c));
     return () => {

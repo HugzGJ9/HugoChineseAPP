@@ -4,17 +4,16 @@
 // His "Don't confuse" column is no longer shown here (Hugo, 2026-11-29).
 import { useEffect, useState } from 'react';
 import { useApp, type Lang } from '../../lib/store';
-import { formatSense, lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
+import { lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
 import { isSpoken, registerTag } from '../../lib/register';
 import { meaningOverlap, usagePatterns } from '../../lib/usage';
+import { shortDef } from '../../lib/shortdef';
 import type { Note } from '../../lib/types';
 import { Icon, Pinyin } from '../common';
 import { useWordNav, type WordEntry } from './nav';
 import { useVocab } from './vocab';
 
 const MAX = 6;
-/** Dictionary senses shown per similar word. */
-const SENSES = 3;
 
 interface Line { text: string; tag?: 'EN' | 'FR' }
 interface Item { word: string; pinyin: string; entry: WordEntry; spoken: boolean; written: boolean; lines: Line[]; uses?: string[]; dict?: boolean }
@@ -91,7 +90,7 @@ export function SimilarWords({ note }: { note: Note }) {
             const all = [...l.info.en, ...l.info.fr].flatMap((x) => x.senses);
             const id = vocab.index.forms.get(w);
             const mine = id ? vocab.byId.get(id) : undefined;
-            const def = d.senses.slice(0, SENSES).map(formatSense).join('; ');
+            const def = shortDef(d.senses);
             found.push({
               score,
               item: {
