@@ -1,6 +1,6 @@
 // "Characters" (one card per distinct character of a word) and "Words with X" (his words and common dictionary words
 // that contain the character). Plan 2026-11-23 D7, D8, D12. Meaning only: no radicals or components.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp, type Lang } from '../../lib/store';
 import { charGloss, charWords, lookupWord, type CharLookup, type CharWord, type DictSense } from '../../lib/lexicon';
 import { vocabWithChar } from '../../lib/sentence';
@@ -31,13 +31,15 @@ export function charSyllables(word: string, reading?: string): { ch: string; syl
   return out;
 }
 
-export function CharactersSection({ word, reading, excludeId }: { word: string; reading?: string; excludeId?: string }) {
+/** `after` renders right after the Characters cards, before the Words with X sections (Similar words, Hugo 2026-11-29). */
+export function CharactersSection({ word, reading, excludeId, after }: { word: string; reading?: string; excludeId?: string; after?: ReactNode }) {
   const chars = useMemo(() => charSyllables(word, reading), [word, reading]);
   const total = (word.match(HAN_G) ?? []).length;
-  if (chars.length === 0) return null;
+  if (chars.length === 0) return <>{after}</>;
   return (
     <>
       {total >= 2 && <CardsSection chars={chars} />}
+      {after}
       {chars.map((c) => (
         <WordsWith key={c.ch} ch={c.ch} word={word} excludeId={excludeId} />
       ))}
