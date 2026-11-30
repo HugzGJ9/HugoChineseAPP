@@ -1,6 +1,6 @@
 """Run against the preview build. Sheets › Cards: typed answers (Right / Wrong), tone digits, the Draw pad, the deck surviving
 leaving Cards and a reload, the end of a round, the Wrong label (set by a wrong answer, cleared from Sheets, still
-cleared after a reload), and Answer by Choose (4 options, no field) and Flip (Show answer, Not known / Known). Desktop and iPhone 13 emulation, synthetic workbook from make_sample.py (no personal data).
+cleared after a reload), and Answer by Choose (4 options, no field) and Flip (Show answer with the Explain star, Not known / Known). Desktop and iPhone 13 emulation, synthetic workbook from make_sample.py (no personal data).
 Screenshots are not taken; nothing is written to E2E_OUT except the generated sample workbook."""
 import asyncio, os, re, subprocess, sys
 from playwright.async_api import async_playwright
@@ -334,8 +334,10 @@ async def answer_by(p, name, args):
     await answer_with(pg, 'Pinyin')
     check(await pg.locator('.qk-py .qk-hide').count() == 1, 'Flip: pinyin hidden before Show answer')
     check(await pg.get_by_role('button', name='Known').count() == 0, 'Flip: no grade buttons before Show answer')
+    check(await pg.locator('.qk-explain').count() == 0, 'Flip: no Explain star before Show answer')
     await pg.get_by_role('button', name='Show answer').click()
     check(await pg.locator('.qk-py .qk-hide').count() == 0, 'Flip: Show answer reveals the pinyin')
+    check(await pg.locator('.qk-explain').count() == 1, 'Flip: Explain star after Show answer')
     await pg.get_by_role('button', name='Not known').click()
     await pg.get_by_text(re.compile(r'^3 / \d+')).wait_for()
     check(await pg.locator('.qk-py .qk-hide').count() == 1, 'Flip: Not known moves on to a hidden card')

@@ -153,7 +153,7 @@ function Round({
   const [sent, setSent] = useState(saved?.sent ?? false);
   const [target, setTarget] = useState<Target>(() => readTarget(pref('qm.answer', 'hanzi')));
   const [by, setBy] = useState<AnswerBy>(() => readAnswerBy(pref('cards.by', 'type')));
-  // Flip: the answer is shown, waiting for Known / Not known. Choose: the option tapped. Both reset with each card.
+  // Flip: the answer is shown (with the Explain star), waiting for Known / Not known. Choose: the option tapped. Both reset with each card.
   const [revealed, setRevealed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
@@ -514,7 +514,7 @@ function Round({
       <div className="qk-stage">
         <div className={`qk-card ${draw ? 'draw' : ''}`}>
           {isWrong && <WrongTag className="qk-card-tag" />}
-          {done && (
+          {(done || (by === 'flip' && revealed)) && (
             <button type="button" className="icon-btn qk-explain" aria-label="Explain" title="Explain" onClick={() => setOpen(n)}>
               <Icon name="sparkles" />
             </button>
