@@ -1,14 +1,17 @@
-// "Similar words" (plan 2026-11-27 D3, D4; v3 2026-11-29): near-synonyms only, no sentences, max 6. Sources, first match
-// per word wins: his own groups (Note.group / Note.set), then offline dictionary words whose first senses share meaning
-// words with the headword (closest first). Each shows its definition and how it is used (usagePatterns, its own examples).
-// His "Don't confuse" column is no longer shown here (Hugo, 2026-11-29).
+// "Similar words" (plan 2026-11-27 D3, D4; v3 2026-11-29; written list 2026-11-30): near-synonyms only, no sentences,
+// max 6. Sources, first match per word wins: his own groups (Note.group / Note.set: words he numbered together in Excel),
+// then the written near-synonyms of the headword (data/similar via wordDef().s: each line says how it differs from the
+// headword). Only words without a written definition (outside HSK 4–5) fall back to dictionary words whose first senses
+// share meaning words with the headword, on their best-matching reading, and only when the overlap is strong.
 import { useEffect, useState } from 'react';
 import { useApp, type Lang } from '../../lib/store';
 import { lookupWord, similarWords, type DictSense } from '../../lib/lexicon';
 import { isSpoken, registerTag } from '../../lib/register';
 import { meaningOverlap, usagePatterns } from '../../lib/usage';
 import { shortDef } from '../../lib/shortdef';
-import { defText, wordDef } from '../../lib/defs';
+import { defText, nearWords, wordDef } from '../../lib/defs';
+import { numberedToMarked } from '../../lib/pinyin';
+import { words as meaningWords } from '../../lib/register';
 import type { Note } from '../../lib/types';
 import { Icon, Pinyin } from '../common';
 import { useWordNav, type WordEntry } from './nav';
@@ -58,7 +61,9 @@ export function SimilarWords({ note }: { note: Note }) {
       const has = (w: string) => w === note.hanzi || note.alts.includes(w) || out.some((o) => o.word === w);
       const room = () => out.length < MAX;
       const useFr = lang === 'fr';
-      // (a) his own groups: his meaning, plus how the word is used in its dictionary examples
+      const headDef = await wordDef(note.hanzi);
+      const written = nearWords(headDef, lang);
+      // (a) his own groups: his meaning, then how it differs from the headword (written) or how it is used
       if (note.group || note.set) {
         for (const n of notes) {
           if (!room()) break;
@@ -67,8 +72,10 @@ export function SimilarWords({ note }: { note: Note }) {
             const item = ownItem(n, lang);
             const l = await lookupWord(n.hanzi, n.pinyinNum, n.alts).catch(() => null);
             if (l && l.ok) item.uses = usagePatterns(l.info.word, l.info.examples.map((e) => e.zh));
-            const wd = await wordDef(n.hanzi);
-            if (wd) {
+            const diff = written.find((x) => x.word === n.hanzi);
+            const wd = diff ? null : await wordDef(n.hanzi);
+            if (diff) item.lines.push({ text: diff.text, use: true });
+            else if (wd) {
               const t = defText(wd, lang);
               if (t.use) item.lines.push({ text: t.use, tag: t.tag, use: true });
             }
@@ -76,22 +83,45 @@ export function SimilarWords({ note }: { note: Note }) {
           }
         }
       }
-      // (b) offline: dictionary words with almost the same meaning (shared meaning words in the first senses), closest first
-      if (room()) {
+      // (b) written near-synonyms: the difference line only (no sentences)
+      for (const x of written) {
+        if (!room()) break;
+        if (has(x.word)) continue;
+        const id = vocab.index.forms.get(x.word);
+        const mine = id ? vocab.byId.get(id) : undefined;
+        out.push({
+          word: x.word,
+          pinyin: numberedToMarked(x.pinyinNum.split(' ')),
+          entry: mine ? { t: 'note', note: mine } : { t: 'word', word: x.word, pinyinNum: x.pinyinNum },
+          spoken: isSpoken(mine),
+          written: registerTag(mine) !== undefined,
+          lines: [{ text: x.text, use: true }],
+        });
+      }
+      // (c) words without a written definition only: dictionary words with almost the same meaning, closest first
+      if (room() && !headDef) {
         const r = await similarWords(note.hanzi).catch(() => null);
         if (r && r.ok && r.words.some((w) => !has(w))) {
           const head = await lookupWord(note.hanzi, note.pinyinNum, note.alts).catch(() => null);
           const headSenses = head && head.ok ? primary(head.info.en).flatMap((d) => d.senses) : [];
+          // strong overlap only: 2 shared meaning words, or all of a one-word first sense ("cat")
+          const need = Math.min(2, Math.max(1, headSenses[0] ? meaningWords(headSenses[0]).size : 1));
           const found: { item: Item; score: number }[] = [];
           for (const w of r.words) {
             if (has(w)) continue;
             const l = await lookupWord(w).catch(() => null);
             if (!l || !l.ok) continue;
-            const en = primary(l.info.en)[0];
-            const score = en ? meaningOverlap(headSenses, en.senses) : 0;
-            if (score === 0) continue;
-            const fr = useFr && l.info.fr.length > 0;
-            const d = fr ? primary(l.info.fr)[0] : en;
+            // the reading that shares the meaning (使得 shǐdé "to cause", not shǐde "usable")
+            let en: DictSense | undefined;
+            let score = 0;
+            for (const x of l.info.en) {
+              const sc = meaningOverlap(headSenses, x.senses);
+              if (sc > score) [en, score] = [x, sc];
+            }
+            if (!en || score < need) continue;
+            const frSame = l.info.fr.find((x) => x.pinyinNum === en!.pinyinNum);
+            const fr = useFr && !!frSame;
+            const d = fr ? frSame! : en;
             if (!d) continue;
             const all = [...l.info.en, ...l.info.fr].flatMap((x) => x.senses);
             const id = vocab.index.forms.get(w);

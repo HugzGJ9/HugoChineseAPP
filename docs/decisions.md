@@ -156,3 +156,9 @@
 
 ## 2026-11-29 — Written word definitions
 Short definitions + one usage line per word (EN/FR) live in `data/defs/*.tsv` (generic HSK words, no personal data), built to `public/dict/d/` (16 shards, code-point sum % 16). The panel prefers them over the dictionary; missing words fall back to `shortDef` of CC-CEDICT/CFDICT. Additive: old app versions ignore `dict/d`.
+
+## 2026-11-30 — Similar words are written, not guessed
+Near-synonyms come from `data/similar/*.tsv` (written per word, with a line saying how each differs), built into `dict/d` as
+an additive `s` field. Matching dictionary glosses gave unrelated or wrong-reading words (造成 → 使得 "usable", 创造), so the
+dictionary list is only a fallback for words without a written definition. A word with no true near-synonym gets no line.
+

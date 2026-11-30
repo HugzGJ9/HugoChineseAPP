@@ -190,7 +190,9 @@ async def run(p, label, device):
     pg = await ctx.new_page()
     # A written definition for 朋友 (data/defs has HSK 5 words only); the shard is fixed by the code-point sum.
     shard = format(sum(ord(c) for c in '朋友') % 16, 'x')
-    fake = json.dumps({'朋友': {'en': 'friend', 'eu': 'Someone you like and trust.'}})
+    # Its written near-synonym (data/similar, 2026-11-30) replaces the dictionary guesses.
+    fake = json.dumps({'朋友': {'en': 'friend', 'eu': 'Someone you like and trust.',
+                              's': [['友人', 'you3 ren2', 'Written, formal: a friend in letters or speeches.', 'Écrit, soutenu.']]}})
     await ctx.route(f'**/dict/d/{shard}.json', lambda r: r.fulfill(status=200, content_type='application/json', body=fake))
     await pg.goto(U)
     await pg.evaluate("navigator.serviceWorker.ready.then(() => 1)")
@@ -235,18 +237,18 @@ async def run(p, label, device):
     # Section order and no Claude: Your list, Dictionary, Characters, Similar words, Examples.
     sim = d.locator('section[aria-label="Similar words"]')
     await sim.wait_for(timeout=10000)
-    # Dictionary items load last; which ones depends on the dictionary (sample here, the real one in CI).
-    await sim.get_by_text('From the dictionary.').wait_for(timeout=10000)
+    # His group word first, then the written near-synonyms (faked for 朋友 above).
+    await sim.locator('.wx-cf-word', has_text='友人').wait_for(timeout=10000)
     check(await sim.get_by_role('heading', name='Similar words').count() == 1, 'section is titled Similar words')
     n_items = await sim.locator('.wx-cf').count()
     check(1 <= n_items <= 6, f'Similar words has 1-6 items ({n_items})')
     check(await sim.locator('.wx-cf-word', has_text='同伴').count() == 1, 'Similar words lists his group word 同伴 (16bis)')
     check('companion' in await sim.locator('.wx-cf', has_text='同伴').inner_text(), 'his group word shows his meaning')
     check('pal, mate' not in await sim.inner_text(), "his Don't confuse column is not shown (Hugo, 2026-11-29)")
-    check(n_items >= 2, 'Similar words lists dictionary near-synonyms after his own')
-    dict_text = await sim.locator('.wx-cf').nth(1).inner_text()
-    check(len(dict_text.split('\n')) >= 2, f'a dictionary item shows its definition ({dict_text!r})')
-    check('From the dictionary.' in await sim.inner_text(), 'footer for the offline items')
+    check(n_items == 2, f'Similar words = his group word, then the written near-synonym only ({n_items})')
+    w_text = await sim.locator('.wx-cf').nth(1).inner_text()
+    check('友人' in w_text and 'Written, formal' in w_text and 'yǒurén' in w_text, f'written near-synonym with pinyin and its difference line ({w_text!r})')
+    check('From the dictionary.' not in await sim.inner_text(), 'no dictionary guesses when a written list exists')
     check(await sim.locator('.zb, .zt, .zt-w, .wx-py').count() == 0, 'no sentence block in Similar words')
     check(await sim.locator('.wx-cf', has_text='同伴').get_by_role('img', name='Colloquial (口语)').count() == 0, 'a neutral word has no crown')
     check(await d.locator('.wp-crown').count() == 0, 'no crown in the title of 朋友')
