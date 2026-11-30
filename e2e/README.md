@@ -36,7 +36,7 @@ It fakes the GitHub API in memory, so nothing is sent anywhere. It exits non-zer
   screen before Check; the word panel's top edge is the same on two words; the status and filter menus close on a real
   downward touch drag (CDP `Input.dispatchTouchEvent`); a list answer field is green for 少 and red for 2; a tone-1 pinyin
   span and a Not known chip have different computed colours; Sheets rows are two lines on phones (no id or pen, tags on
-  the hanzi line, meaning ≥ 180 px, row ≤ 100 px) and the tab bar hides while an answer field has focus. In Cards, Check must move neither the card nor the dock, and the field keeps the focus after Check and Next. On a 375x812 iPhone with a
+  the hanzi line, meaning ≥ 180 px, row ≤ 100 px) and the tab bar hides while an answer field has focus. On PC (1060, 1280, 1536 px) Sheets rows never overlap hanzi, pinyin and meaning (Py hidden, EN shown), one line when the list is wide and two lines when the sidebar leaves it narrow. In Cards, Check must move neither the card nor the dock, and the field keeps the focus after Check and Next. On a 375x812 iPhone with a
   stand-in iOS keyboard (pans at focus time like iOS, events 400 ms late, 47/34 px safe areas), tapping the field must not pan
   and the bar, card, field and buttons stay above the keyboard with nothing cut off, while it opens and once open.
 - `onedrive.py` plays a computer and an iPhone 13 against a fake Microsoft (`fake_graph.py`: Playwright routes for

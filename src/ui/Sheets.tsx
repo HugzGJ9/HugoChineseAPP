@@ -415,7 +415,7 @@ export function Sheets() {
     .filter((id) => cards.has(id));
 
   return (
-    <div className={`main sheets${stuck ? ' stuck' : ''}`}>
+    <div className={`main wide sheets${stuck ? ' stuck' : ''}`}>
       <TopBar title="Sheets">
         <span className="hs-lang">
           <LangSwitch />

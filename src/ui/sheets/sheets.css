@@ -208,3 +208,23 @@
    lines plus the answer field) 98px, one-line wide rows 52px. A wrong estimate makes the scroll bar jump. */
 .sheets .ql-row { content-visibility: auto; contain-intrinsic-size: auto 98px; }
 @media (min-width: 700px) { .sheets .ql-row { contain-intrinsic-size: auto 52px; } }
+
+/* PC window too narrow for one aligned line (fixed id, answer and tag columns leave the hanzi and pinyin columns ~46 px,
+   so pinyin and the hidden bars spilled over the meaning): rows use the phone's two lines, with the full Wrong label and
+   the pen kept. Measured on the list itself, not the viewport, because the sidebar takes 248 px. */
+.sheets .ql { container: hs-list / inline-size; }
+@media (min-width: 700px) {
+  @container hs-list (max-width: 859px) {
+    .sheets .ql-row.x, .sheets .ql-row.x.a, .sheets .ql-row.x.a.nopy, .sheets .ql-row.x.nopy {
+      --sep-left: 16px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'top trail' 'sub sub';
+      column-gap: 4px; padding: 4px 4px 4px 16px; contain-intrinsic-size: auto 98px;
+    }
+    .sheets .ql-row.x .ql-lead { display: none; }
+    .sheets .ql-row.x .ql-main { display: contents; }
+    .sheets .ql-row.x .ql-top { display: flex; grid-area: top; }
+    .sheets .ql-row.x .ql-sub { display: flex; grid-area: sub; }
+    .sheets .ql-row.x .ql-trail { grid-area: trail; align-self: center; }
+    .sheets .ql-row.x .ql-sub .ql-mn { flex: 1 1 0; width: auto; }
+    .sheets .ql-row.x .ql-answer { width: 160px; padding-right: 8px; }
+  }
+}

@@ -1,4 +1,4 @@
-"""Run against the preview build. Phone layout checks, light and dark, on iPhone 13 emulation and a plain 390x844 phone:
+"""Run against the preview build. Phone layout checks (plus PC Sheets rows: no overlap at 1060/1280/1536 px), light and dark, on iPhone 13 emulation and a plain 390x844 phone:
 - Cards: for each answer type the field (or the writing pad) and the Check button (Draw: Show answer) are inside the
   viewport with no page scroll, and nothing on screen shows the answer before Check.
 - Sheets: the word panel's top edge is the same on two different words; the status menu and the filter menu close on a
@@ -377,12 +377,30 @@ async def kept_tabs(p, motion):
     await b.close()
 
 
+async def pc_rows(p):
+    """PC Sheets rows: hanzi, pinyin and meaning (shown or hidden bars) never overlap; one line when the list is wide,
+    the phone's two lines when the sidebar leaves it narrow (bug 2026-11-30: pinyin spilled over the meaning)."""
+    hit = """() => { const r = (s, e) => e.querySelector(s)?.getBoundingClientRect(), o = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      return [...document.querySelectorAll('.sheets .ql-row')].slice(0, 12).filter(e => { const h = r('.ql-hz > *', e), y = r('.ql-py > *', e), m = r('.ql-mn > *', e); return o(h, y) || o(y, m) || o(h, m); }).length; }"""
+    for w, one in ((1060, False), (1280, True), (1536, True)):
+        b, ctx, pg, errs = await boot(p, {'viewport': {'width': w, 'height': 800}})
+        await pg.get_by_role('tab', name='HSK五级').click()
+        for chip in (None, 'Py', 'EN'):  # default, then Py hidden (its 72 px bar), then Py hidden + EN shown
+            if chip: await pg.locator('.ql-chip', has_text=chip).click()
+            await pg.wait_for_timeout(250)
+            check(await pg.evaluate(hit) == 0, f'PC {w}px, {chip or "default"} toggled: hanzi, pinyin and meaning do not overlap')
+        two = await pg.evaluate("() => { const e = document.querySelector('.sheets .ql-row'); return e.querySelector('.ql-mn').getBoundingClientRect().top > e.querySelector('.ql-hz').getBoundingClientRect().bottom - 2; }")
+        check(two != one, f'PC {w}px: rows are {"one line" if one else "two lines"}')
+        await b.close()
+
+
 async def main():
     async with async_playwright() as p:
         await kept_tabs(p, False)
         await kept_tabs(p, True)
         await cards_ios_pan(p)
         await cards_no_pan(p)
+        await pc_rows(p)
         phones = (
             ('iPhone 13', p.devices['iPhone 13']),
             ('390x844', {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 3, 'is_mobile': True, 'has_touch': True}),
