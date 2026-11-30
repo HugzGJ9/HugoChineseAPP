@@ -46,6 +46,25 @@ function ownItem(n: Note, lang: Lang): Item {
   return { word: n.hanzi, pinyin: n.pinyin, entry: { t: 'note', note: n }, spoken: isSpoken(n), written: registerTag(n) !== undefined, lines: lines.filter((l) => l.text) };
 }
 
+/** A near-synonym's short definition: his meaning, else the written definition, else the dictionary on that reading. */
+async function nearDef(word: string, pinyinNum: string, mine: Note | undefined, lang: Lang): Promise<Line[]> {
+  if (mine) {
+    const m = mean(mine, lang);
+    if (m.text) return [m];
+  }
+  const wd = await wordDef(word).catch(() => null);
+  if (wd) {
+    const t = defText(wd, lang);
+    return [{ text: t.def, tag: t.tag }];
+  }
+  const l = await lookupWord(word, pinyinNum).catch(() => null);
+  if (!l || !l.ok) return [];
+  const fr = lang === 'fr' ? primary(l.info.fr)[0] : undefined;
+  const d = fr ?? primary(l.info.en)[0];
+  const text = d ? shortDef(d.senses) : '';
+  return text ? [{ text, tag: lang === 'fr' && !fr ? 'EN' : undefined }] : [];
+}
+
 export function SimilarWords({ note }: { note: Note }) {
   const lang = useApp((s) => s.lang);
   const notes = useApp((s) => s.notes);
@@ -95,7 +114,7 @@ export function SimilarWords({ note }: { note: Note }) {
           entry: mine ? { t: 'note', note: mine } : { t: 'word', word: x.word, pinyinNum: x.pinyinNum },
           spoken: isSpoken(mine),
           written: registerTag(mine) !== undefined,
-          lines: [{ text: x.text, use: true }],
+          lines: [...(await nearDef(x.word, x.pinyinNum, mine, lang)), { text: x.text, use: true }],
         });
       }
       // (c) words without a written definition only: dictionary words with almost the same meaning, closest first

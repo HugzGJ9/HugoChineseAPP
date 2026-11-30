@@ -248,6 +248,7 @@ async def run(p, label, device):
     check(n_items == 2, f'Similar words = his group word, then the written near-synonym only ({n_items})')
     w_text = await sim.locator('.wx-cf').nth(1).inner_text()
     check('友人' in w_text and 'Written, formal' in w_text and 'yǒurén' in w_text, f'written near-synonym with pinyin and its difference line ({w_text!r})')
+    check(len([x for x in w_text.split('\n') if x.strip()]) >= 4, f'written near-synonym also shows its definition ({w_text!r})')
     check('From the dictionary.' not in await sim.inner_text(), 'no dictionary guesses when a written list exists')
     check(await sim.locator('.zb, .zt, .zt-w, .wx-py').count() == 0, 'no sentence block in Similar words')
     check(await sim.locator('.wx-cf', has_text='同伴').get_by_role('img', name='Colloquial (口语)').count() == 0, 'a neutral word has no crown')
