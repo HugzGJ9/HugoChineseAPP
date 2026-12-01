@@ -78,7 +78,7 @@ async def no_scroll(pg, what):
 async def answer_type(pg, label):
     await pg.get_by_role('button', name='Cards settings').click()
     dlg = pg.get_by_role('dialog', name='Cards settings')
-    await dlg.get_by_role('group', name='Answer with').get_by_role('button', name=label, exact=True).click()
+    await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
     await dlg.get_by_role('button', name='Close').click()
     await dlg.wait_for(state='hidden')
     await pg.wait_for_timeout(300)
@@ -98,7 +98,7 @@ async def cards_checks(pg, word):
     for label in ('Hanzi', 'Pinyin', 'French', 'Draw'):
         await pg.get_by_role('button', name='Cards settings').click()
         dlg = pg.get_by_role('dialog', name='Cards settings')
-        await dlg.get_by_role('group', name='Answer with').get_by_role('button', name=label, exact=True).click()
+        await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
         await dlg.get_by_role('button', name='Close').click()
         await dlg.wait_for(state='hidden')
         await pg.wait_for_timeout(300)
