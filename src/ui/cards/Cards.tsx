@@ -26,7 +26,7 @@ import { inDialog, Sheet } from '../panel';
 import { StrokeAnimation, WritePad, type WriteResult } from '../WritePad';
 import { ScratchPanel } from '../sheets/ScratchPad';
 import { WordPanel } from '../word/WordPanel';
-import { LayerBar, PresetSeg, useQmShown, useShift, type Layer, type Shown } from '../qm';
+import { useShift, type Layer, type Shown } from '../qm';
 import './cards.css';
 
 const FILTER_LABEL = (f: ListFilter) => (f === 'all' ? 'All' : f === 'wrong' ? 'Wrong' : f === 'week' ? 'Seen this week' : f === 'missed' ? 'Missed recently' : STATUS_LABEL[f]);
@@ -35,10 +35,17 @@ const TARGET_LABEL: Record<Target, string> = { hanzi: 'Hanzi', pinyin: 'Pinyin',
 const TARGET_LAYER: Record<Target, Layer> = { hanzi: 'hz', pinyin: 'py', fr: 'mn', draw: 'hz' };
 const PLACEHOLDER: Record<Target, string> = { hanzi: '汉字', pinyin: 'ni3 hao3 or 3 3', fr: 'sens en français', draw: '' };
 const BY_LABEL: Record<AnswerBy, string> = { type: 'Type', choose: 'Choose', flip: 'Flip' };
-const BY_HINT: Record<AnswerBy, string> = {
-  type: 'Type the answer. The keyboard opens under the card.',
-  choose: 'Tap the right one of four. No keyboard.',
-  flip: 'Show answer, then Known or Not known. No keyboard.',
+// What you study decides what the card shows as the clue: study hanzi from the meaning, tones (pinyin) from the hanzi,
+// the meaning from hanzi + pinyin, draw the hanzi from meaning + pinyin. One choice, no separate Show settings.
+const CLUES: Record<Target, Shown> = {
+  hanzi: { hz: false, py: false, mn: true },
+  pinyin: { hz: true, py: false, mn: false },
+  fr: { hz: true, py: true, mn: false },
+  draw: { hz: false, py: true, mn: true },
+};
+const clueText = (t: Target, lang: string) => {
+  const mn = lang.toUpperCase();
+  return { hanzi: `from ${mn}`, pinyin: 'from 汉字', fr: 'from 汉字 + pīnyīn', draw: `from ${mn} + pīnyīn` }[t];
 };
 const readTarget = (v: string): Target => (TARGETS.includes(v as Target) ? (v as Target) : 'hanzi');
 const KINDS = ['vocab', 'synonym', 'measure'];
@@ -50,7 +57,6 @@ interface Deck {
 
 export function CardsPage() {
   const { notes, events, lang, marks, meta } = useAppPick('notes', 'events', 'lang', 'marks', 'meta');
-  const { shown, preset, listen, setShown, toggle } = useQmShown('qm');
   const [q] = useState(() => readCardsQuery(location.hash));
   const [deck] = useState<Deck>(() => {
     const given = q.sheet !== undefined || q.status !== undefined || q.at !== undefined;
@@ -98,12 +104,7 @@ export function CardsPage() {
       notes={list}
       wrong={wrong}
       at={at}
-      shown={shown}
-      preset={preset}
-      listen={listen}
       lang={lang}
-      setShown={setShown}
-      toggle={toggle}
       seed={seed}
       onSeed={changeSeed}
       settings={settings}
@@ -116,7 +117,7 @@ export function CardsPage() {
 const hanCount = (w: string) => [...w].filter((c) => HAN.test(c)).length;
 
 function Round({
-  deckKey, legacyKey, caption, byId, notes, wrong, at, shown, preset, listen, lang, setShown, toggle, seed, onSeed, settings, setSettings,
+  deckKey, legacyKey, caption, byId, notes, wrong, at, lang, seed, onSeed, settings, setSettings,
 }: {
   deckKey: string;
   /** Key the old Quick screen saved this deck under, so a round started there resumes here once. */
@@ -126,12 +127,7 @@ function Round({
   notes: Note[];
   wrong: ReadonlySet<string>;
   at?: string;
-  shown: Shown;
-  preset: string;
-  listen: boolean;
   lang: 'en' | 'fr';
-  setShown: (s: Shown, p?: string) => void;
-  toggle: (l: Layer) => void;
   seed: string;
   onSeed: (v: string) => void;
   settings: boolean;
@@ -170,6 +166,7 @@ function Round({
   const counted = useRef(-1);
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const draw = target === 'draw';
+  const shown = CLUES[target];
   const typing = !draw && by === 'type';
   useNoPan(input, typing && coarse);
 
@@ -181,10 +178,7 @@ function Round({
     if (!saved && order.length) save(order, i, missed, knew, round);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => setPeek({}), [i, shown]);
-  useEffect(() => {
-    if (n && listen) speak(n.hanzi);
-  }, [n, listen]);
+  useEffect(() => setPeek({}), [i, target]);
   useEffect(() => {
     if (n && !coarse && typing) input.current?.focus({ preventScroll: true });
   }, [n, coarse, typing]);
@@ -340,12 +334,21 @@ function Round({
       {settings && (
         <Sheet title="Cards" label="Cards settings" size="content" onClose={() => setSettings(false)}>
           <div className="cd-set">
+            <span className="cd-label">Study</span>
             <Segmented
-              label="Answer with"
-              className="cd-seg"
+              label="Study"
+              className="cd-seg cd-study"
               value={target}
               onChange={chooseTarget}
-              options={TARGETS.map((t) => ({ value: t, label: TARGET_LABEL[t] }))}
+              options={TARGETS.map((t) => ({
+                value: t,
+                label: (
+                  <>
+                    <b>{TARGET_LABEL[t]}</b>
+                    <small>{clueText(t, lang)}</small>
+                  </>
+                ),
+              }))}
             />
             {!draw && (
               <Segmented
@@ -356,12 +359,6 @@ function Round({
                 options={ANSWER_BY.map((b) => ({ value: b, label: BY_LABEL[b] }))}
               />
             )}
-            <p className="cd-hint">{draw ? 'Draw the hanzi from memory.' : BY_HINT[by]} The answer layer stays hidden until you answer.</p>
-          </div>
-          <div className="cd-set">
-            <span className="cd-label">Show</span>
-            <LayerBar shown={shown} lang={lang} onToggle={toggle} />
-            <PresetSeg preset={preset} onPreset={setShown} />
           </div>
           <button type="button" className="btn block cd-shuffle" aria-pressed={!!seed} onClick={() => onSeed(seed ? '' : String(Date.now()))}>
             <Icon name={seed ? 'list' : 'shuffle'} />

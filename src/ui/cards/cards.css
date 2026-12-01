@@ -153,3 +153,7 @@ html.kb-open .qk-actions .btn { min-height: 46px; }
 .qk-miss-hz { font-family: var(--kai); font-size: var(--fs-title2); }
 .qk-miss-py { font-size: var(--fs-subhead); }
 .qk-miss-mn { grid-column: 1 / span 2; font-size: var(--fs-footnote); color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Study choice: the layer you study, with the clue the card shows under it. */
+.seg.cd-study button { height: auto; min-height: 52px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15; }
+.seg.cd-study b { font-weight: 600; }
+.seg.cd-study small { font-size: var(--fs-caption2, 11px); font-weight: 400; color: var(--label-2); white-space: normal; text-align: center; }

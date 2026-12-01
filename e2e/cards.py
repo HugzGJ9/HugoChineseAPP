@@ -57,7 +57,7 @@ async def answer_with(pg, label):
     """Open the settings sheet of Cards, pick the answer type, close the sheet."""
     await pg.get_by_role('button', name='Cards settings').click()
     dlg = pg.get_by_role('dialog', name='Cards settings')
-    await dlg.get_by_role('group', name='Answer with').get_by_role('button', name=label, exact=True).click()
+    await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
     await dlg.get_by_role('button', name='Close').click()
     await dlg.wait_for(state='hidden')
 
@@ -135,7 +135,7 @@ async def main_flow(p, name, ctx_args):
     await pg.get_by_text(f'3 / {total}').wait_for(timeout=5000)
     check(True, f'#/cards typed by hand keeps the deck: 3 / {total}')
     await pg.get_by_role('button', name='Cards settings').click()
-    pressed = await pg.get_by_role('group', name='Answer with').get_by_role('button', name='Pinyin', exact=True).get_attribute('aria-pressed')
+    pressed = await pg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^Pinyin from')).get_attribute('aria-pressed')
     check(pressed == 'true', 'answer choice kept')
     await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close').click()
     await pg.reload()
