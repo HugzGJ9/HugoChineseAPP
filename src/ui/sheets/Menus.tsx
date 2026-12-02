@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { ListFilter } from '../../lib/quick';
 import { STATUS_LABEL } from '../../lib/status';
 import { PresetSeg, type Shown } from '../qm';
-import { Icon, LangSwitch, Switch } from '../common';
+import { Icon, LangSwitch } from '../common';
 import { StatusIcon } from '../StatusPicker';
 import { Sheet } from '../panel';
 
@@ -64,11 +64,9 @@ export function FilterMenu({
 }
 
 export function MoreMenu({
-  paint, reviewHref, reviewCount, due, preset, hasAnswers = false, design = false, onDesign, onPaint, onScratch, onClearAnswers, onPreset, onClose,
+  paint, reviewHref, reviewCount, due, preset, hasAnswers = false, onPaint, onScratch, onClearAnswers, onPreset, onClose,
 }: {
   paint: boolean; reviewHref: string | null; reviewCount: number; due: number; preset: string; hasAnswers?: boolean;
-  /** "Try new design" (design.ts): Sheets v2 on this device. */
-  design?: boolean; onDesign?: (on: boolean) => void;
   onPaint: () => void; onScratch: () => void; onClearAnswers?: () => void; onPreset: (s: Shown, name: string) => void; onClose: () => void;
 }) {
   return (
@@ -85,12 +83,6 @@ export function MoreMenu({
             <span id="quiz-mode-label">Quiz mode</span>
             <PresetSeg preset={preset} onPreset={onPreset} id="quiz-mode-label" />
           </div>
-          {onDesign && (
-            <label className="mn-row">
-              <span>Try new design</span>
-              <Switch checked={design} onChange={onDesign} />
-            </label>
-          )}
         </div>
       }
     >

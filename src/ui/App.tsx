@@ -6,6 +6,7 @@ import { removeClaudeKey } from '../lib/explain';
 import { Icon, Toaster } from './common';
 import { useKeyboardInset } from './keyboard';
 import { motionOn, setMotion, syncMotionClass } from './motion';
+import { syncHanziSize } from './hanziSize';
 import { Sheets } from './Sheets';
 import './motion.css';
 import { Today } from './Today';
@@ -113,6 +114,7 @@ function useRoute(): string[] {
 const screenOf = (page: string): string => (ROUTES.includes(page) ? page : 'sheets');
 
 syncMotionClass();
+syncHanziSize();
 
 const TABS = [
   { id: 'sheets', label: 'Sheets', icon: 'sheets' },

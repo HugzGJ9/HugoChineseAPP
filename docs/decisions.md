@@ -162,3 +162,8 @@ Near-synonyms come from `data/similar/*.tsv` (written per word, with a line sayi
 an additive `s` field. Matching dictionary glosses gave unrelated or wrong-reading words (造成 → 使得 "usable", 创造), so the
 dictionary list is only a fallback for words without a written definition. A word with no true near-synonym gets no line.
 
+- **UI-5. One hanzi font, one Sheets design (2026-12-02).** Every hanzi in the app uses Source Han Serif CN (思源宋体, the
+  宋体 of GB standards), self-hosted as `Hugo Song` with CJK ranges only (`scripts/copy-font.mjs` → `public/song/`), and
+  it leads `--font`, `--font-display` and `--hanzi` (`--kai` is an alias). The Kai webfont is gone. Sheets has a single
+  layout (status sections, swipe and long-press actions, answer fields only in Practice); no design switch. Settings ›
+  Display sets the list hanzi size (S/M/L/XL, device only).

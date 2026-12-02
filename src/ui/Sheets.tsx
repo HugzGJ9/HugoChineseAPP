@@ -22,7 +22,6 @@ import { FILTER_LABEL, FilterMenu, MoreMenu } from './sheets/Menus';
 import { ScratchPanel } from './sheets/ScratchPad';
 import { WordPanel } from './word/WordPanel';
 import { motionOn } from './motion';
-import { designOn, setDesign } from './design';
 import { useRowSwipe } from './sheets/swipe';
 import './sheets/sheets.css';
 
@@ -240,14 +239,9 @@ export function Sheets() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [answerGen, setAnswerGen] = useState(0);
   const [undo, setUndo] = useState<{ id: string; text: string } | null>(null);
-  const [v2, setV2State] = useState(designOn);
   const [practice, setPracticeState] = useState<boolean>(() => pref('sh.practice', false));
   const listBox = useRef<HTMLDivElement>(null);
-  useRowSwipe(listBox, v2);
-  const setV2 = (on: boolean) => {
-    setDesign(on);
-    setV2State(on);
-  };
+  useRowSwipe(listBox, true);
   const setPractice = (on: boolean) => {
     setPracticeState(on);
     setPref('sh.practice', on);
@@ -282,8 +276,8 @@ export function Sheets() {
     return c;
   }, [found, wrong, recent]);
   const filtered = useMemo(() => filterRows(found, filter, { wrong, recent }), [found, filter, wrong, recent]);
-  // v2 with no filter: status sections, Excel order inside each (a stable sort). A filter shows one plain list.
-  const sections = v2 && filter === 'all';
+  // No filter: status sections, Excel order inside each (a stable sort). A filter shows one plain list.
+  const sections = filter === 'all';
   const list = useMemo(
     () => (sections ? [...filtered].sort((a, b) => SECTION_ORDER.indexOf(a.status) - SECTION_ORDER.indexOf(b.status)) : filtered),
     [sections, filtered],
@@ -451,8 +445,8 @@ export function Sheets() {
     .filter((id) => cards.has(id));
 
   return (
-    <div className={`main wide sheets${stuck ? ' stuck' : ''}${v2 ? ' v2' : ''}`}>
-      <TopBar title={v2 ? (isAll ? 'All words' : tabName) : 'Sheets'}>
+    <div className={`main wide sheets v2${stuck ? ' stuck' : ''}`}>
+      <TopBar title={isAll ? 'All words' : tabName}>
         <span className="hs-lang">
           <LangSwitch />
         </span>
@@ -528,18 +522,16 @@ export function Sheets() {
         <div className="hs-sticky" ref={bar}>
           <div className="hs-bar">
             <LayerBar shown={shown} lang={lang} onToggle={toggle} noPinyin={hidePinyin} compact />
-            {v2 && (
-              <button
-                type="button"
-                className="hs-practice"
-                aria-pressed={practice}
-                aria-label="Practice: type each word"
-                title="Practice: an answer field on every row"
-                onClick={() => setPractice(!practice)}
-              >
-                <Icon name="pen" />
-              </button>
-            )}
+            <button
+              type="button"
+              className="hs-practice"
+              aria-pressed={practice}
+              aria-label="Practice: type each word"
+              title="Practice: an answer field on every row"
+              onClick={() => setPractice(!practice)}
+            >
+              <Icon name="pen" />
+            </button>
             <button type="button" className={`hs-filter${filter !== 'all' ? ` ${WORD_STATUSES.includes(filter as WordStatus) ? `st-${filter}` : `fl-${filter}`}` : ''}`} aria-haspopup="menu" aria-pressed={filter !== 'all'} onClick={() => setDlg('filter')}>
               {filter === 'all' ? (
                 <Icon name="filter" />
@@ -599,22 +591,17 @@ export function Sheets() {
                   )
               : undefined
           }
-          onHold={
-            v2
-              ? (r) => {
-                  const p = live.current.paint;
-                  if (p) void apply(r, p);
-                  else setMenu(r.key);
-                }
-              : undefined
-          }
+          onHold={(r) => {
+            const p = live.current.paint;
+            if (p) void apply(r, p);
+            else setMenu(r.key);
+          }}
           shown={shown}
           listen={listen}
           hidePinyin={hidePinyin}
           rowClass={(r) => `st-${r.status}`}
-          rowSig={(r) => `${r.status}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}|${v2 ? 'v2' : ''}${paint ? 'p' : ''}`}
-          lead={v2 ? undefined : (r) => <span className="hs-id">{r.ref.id ?? r.ref.row}</span>}
-          trail={(r) => v2 ? (
+          rowSig={(r) => `${r.status}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}|${paint ? 'p' : ''}`}
+          trail={(r) => (
             <>
               {wrong.has(r.note.id) && (
                 <button
@@ -631,7 +618,7 @@ export function Sheets() {
                 <StatusChip status={r.status} onClick={() => { const p = live.current.paint; if (p) void apply(r, p); }} />
               )}
               <span className="hs-swipe">
-                <button type="button" className="hs-sw-status" onClick={() => setMenu(r.key)} aria-label={`Status of ${r.note.hanzi}`} title="Status">
+                <button type="button" className="hs-sw-status status-chip" onClick={() => setMenu(r.key)} aria-label={`Status: ${STATUS_LABEL[r.status]}`} aria-haspopup="menu" title="Status">
                   <StatusIcon status={r.status} />
                   <span>Status</span>
                 </button>
@@ -641,36 +628,8 @@ export function Sheets() {
                 </button>
               </span>
             </>
-          ) : (
-            <>
-              {wrong.has(r.note.id) && (
-                <button
-                  type="button"
-                  className="hs-wrong"
-                  aria-label={`Wrong: ${r.note.hanzi}. Tap to clear`}
-                  title="Tap to clear Wrong"
-                  onClick={() => void clearWrong([r.note.id], `Wrong cleared: ${r.note.hanzi}`)}
-                >
-                  <span className="hs-wrong-pill">
-                    <Icon name="x-circle" />
-                    Wrong
-                  </span>
-                </button>
-              )}
-              <StatusChip
-                status={r.status}
-                onClick={() => {
-                  const p = live.current.paint;
-                  if (p) void apply(r, p);
-                  else setMenu(r.key);
-                }}
-              />
-              <button type="button" className="icon-btn hs-practise" onClick={() => (location.hash = live.current.cardsLink(r.note.id))} aria-label={`Practise ${r.note.hanzi}`} title="Practise (W)">
-                <Icon name="pen" />
-              </button>
-            </>
           )}
-          answer={v2 && !practice ? undefined : (r) => <AnswerField key={`${r.key}:${answerGen}`} row={r} init={answers[r.key]} onCommit={commitAnswer} />}
+          answer={!practice ? undefined : (r) => <AnswerField key={`${r.key}:${answerGen}`} row={r} init={answers[r.key]} onCommit={commitAnswer} />}
           onKey={onRowKey}
           onOpen={(r) => setPanel(r.key)}
         />
@@ -730,8 +689,6 @@ export function Sheets() {
           due={due}
           preset={preset}
           hasAnswers={Object.keys(answers).length > 0}
-          design={v2}
-          onDesign={setV2}
           onClearAnswers={() => {
             setAnswers({});
             setAnswerGen((g) => g + 1);
