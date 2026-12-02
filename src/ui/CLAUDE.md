@@ -54,3 +54,6 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
   the page scroll to 0.
 - Screens use `useAppPick(...)` or a narrow `useApp` selector, never `useApp((s) => s)` (every sync or Excel tick re-rendered them).
 - e2e: kept-mounted screens duplicate controls in the DOM (LangSwitch, "Change workbook"): select with `:visible` and exact text; `sign_in` waits for the token request, never only a clean URL.
+- "Try new design" (`design.ts`, `hz.design2`, device only, switch in the Sheets More menu): Sheets v2 under `.sheets.v2`
+  (sheets.css end): two-column rows, status sections (`QmList.section`), long press = status menu (`QmList.onHold`), swipe
+  actions (`sheets/swipe.ts`, inline transform; a swiped row drops `content-visibility` or its actions are clipped).

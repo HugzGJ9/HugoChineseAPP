@@ -1,5 +1,5 @@
 // Hide/show pieces shared by Quick memory and Sheets: layers, presets, hold-to-reveal, the row list.
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Note } from '../lib/types';
 import { pref, setPref } from '../lib/db';
 import { speak } from '../lib/speech';
@@ -69,11 +69,25 @@ export function PresetSeg({ preset, onPreset, label = 'Presets', id }: { preset:
 export function useHold(onHold: (on: boolean) => void) {
   const timer = useRef<number | null>(null);
   const held = useRef(false);
+  const start = useRef({ x: 0, y: 0 });
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
   return {
     held,
     props: {
-      onPointerDown: () => {
+      // A finger that moves (scroll, Sheets v2 swipe) is not a hold.
+      onPointerMove: (e: React.PointerEvent) => {
+        if (timer.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) stop();
+      },
+      onPointerCancel: () => {
+        stop();
+        if (held.current) onHold(false);
+      },
+      onPointerDown: (e: React.PointerEvent) => {
         held.current = false;
+        start.current = { x: e.clientX, y: e.clientY };
         timer.current = window.setTimeout(() => {
           held.current = true;
           onHold(true);
@@ -110,8 +124,12 @@ export function useShift(): boolean {
 type Item = { key: string; note: Note };
 
 export function QmList<T extends Item>({
-  items, shown, listen, lead, trail, answer, rowClass, rowSig, onKey, onOpen, hidePinyin = false,
+  items, shown, listen, lead, trail, answer, rowClass, rowSig, onKey, onOpen, hidePinyin = false, section, onHold,
 }: {
+  /** A header drawn before a row (Sheets v2 status sections): return null when the row continues the previous group. */
+  section?: (it: T, prev: T | undefined) => ReactNode;
+  /** Long press opens something for the row (Sheets v2: status menu) instead of showing every hidden layer. */
+  onHold?: (it: T) => void;
   items: T[]; shown: Shown; listen: boolean;
   lead?: (it: T) => ReactNode; trail?: (it: T) => ReactNode;
   /** An answer field: sits with the meaning (phones) or in its own column (wide). Isolated like `trail`. */
@@ -167,8 +185,9 @@ export function QmList<T extends Item>({
   return (
     <div className="ql" role="list">
       {items.map((it, i) => (
+        <Fragment key={it.key}>
+        {section?.(it, items[i - 1])}
         <QmRow
-          key={it.key}
           id={`qm-${i}`}
           note={it.note}
           pk={it.key}
@@ -188,7 +207,9 @@ export function QmList<T extends Item>({
           onAll={(on) => setPeek((p) => ({ ...p, [it.key + ':all']: on }))}
           onFocus={() => setFocus(i)}
           onOpen={onOpen ? () => onOpen(it) : undefined}
+          onHold={onHold ? () => onHold(it) : undefined}
         />
+        </Fragment>
       ))}
     </div>
   );
@@ -198,7 +219,7 @@ interface RowProps {
   id: string; note: Note; pk: string; shown: Shown; listen: boolean; all: boolean; peek: Record<string, boolean>; focused: boolean;
   extra: string; item: Item;
   lead?: (it: Item) => ReactNode; trail?: (it: Item) => ReactNode; answer?: (it: Item) => ReactNode; sig: string; noPinyin: boolean;
-  onPeek: (k: Layer) => void; onAll: (on: boolean) => void; onFocus: () => void; onOpen?: () => void;
+  onPeek: (k: Layer) => void; onAll: (on: boolean) => void; onFocus: () => void; onOpen?: () => void; onHold?: () => void;
 }
 
 const LAYERS: Layer[] = ['hz', 'py', 'mn'];
@@ -207,15 +228,15 @@ const LAYERS: Layer[] = ['hz', 'py', 'mn'];
 export function sameRow(a: RowProps, b: RowProps): boolean {
   return (
     a.id === b.id && a.note === b.note && a.pk === b.pk && a.shown === b.shown && a.listen === b.listen && a.all === b.all &&
-    a.focused === b.focused && a.extra === b.extra && a.sig === b.sig && a.noPinyin === b.noPinyin && !a.onOpen === !b.onOpen &&
+    a.focused === b.focused && a.extra === b.extra && a.sig === b.sig && a.noPinyin === b.noPinyin && !a.onOpen === !b.onOpen && !a.onHold === !b.onHold &&
     LAYERS.every((k) => !!a.peek[a.pk + ':' + k] === !!b.peek[b.pk + ':' + k])
   );
 }
 
 const QmRow = memo(function QmRow({
-  id, note, pk, shown, listen, all, peek, focused, extra, item, lead, trail, answer, noPinyin, onPeek, onAll, onFocus, onOpen,
+  id, note, pk, shown, listen, all, peek, focused, extra, item, lead, trail, answer, noPinyin, onPeek, onAll, onFocus, onOpen, onHold,
 }: RowProps) {
-  const hold = useHold(onAll);
+  const hold = useHold(onHold ? (on) => on && onHold() : onAll);
   const leadEl = lead?.(item);
   const trailEl = trail?.(item);
   const answerEl = answer?.(item);
