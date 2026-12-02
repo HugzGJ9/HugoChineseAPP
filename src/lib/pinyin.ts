@@ -1,3 +1,4 @@
+// Imported by scripts/ (Node strips the types): no imports, erasable types only.
 // Pinyin parsing and formatting. Accepts tone marks, tone numbers, a mix of both,
 // v or u: for ü, capitals, apostrophes and unspaced syllables (tángang1qin2 → tángāngqín).
 
@@ -35,7 +36,10 @@ add('i', 'īíǐì');
 add('o', 'ōóǒò');
 add('u', 'ūúǔù');
 add('v', 'ǖǘǚǜ');
-add('n', 'ńňǹ');
+// No first-tone n̄ in one code point: ń ň ǹ are tones 2, 3, 4.
+MARKED['ń'] = ['n', 2];
+MARKED['ň'] = ['n', 3];
+MARKED['ǹ'] = ['n', 4];
 MARKED['ḿ'] = ['m', 2];
 MARKED['ü'] = ['v', 0];
 MARKED['ê'] = ['e', 0];

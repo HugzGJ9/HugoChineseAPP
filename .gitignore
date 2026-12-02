@@ -3,6 +3,8 @@ dist
 public/hw
 public/dict
 public/kai
+public/hsk
+hsk-report
 *.local
 .DS_Store
 # never commit personal data

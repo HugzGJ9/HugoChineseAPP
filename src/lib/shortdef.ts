@@ -1,3 +1,4 @@
+// Imported by scripts/ (Node strips the types): no imports, erasable types only.
 // Short dictionary definitions for the word panel (Hugo, 2026-11-29: "short, clear, straight to the point"). Pure.
 // CC-CEDICT / CFDICT senses carry notes, "e.g." lists, pinyin and usage hints. shortDef keeps a few core meanings:
 // each sense is cleaned then split on ';', long or noisy brackets are dropped, pointer senses (see / variant of / surname) skipped,
