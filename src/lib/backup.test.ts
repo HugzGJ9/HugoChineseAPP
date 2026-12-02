@@ -231,6 +231,50 @@ describe('backup file', () => {
   });
 });
 
+describe('HSK lists (plan 2026-12-02-hsk30-lists)', () => {
+  /** A device with the small HSK lists. */
+  async function hskDevice(idb = new IDBFactory()) {
+    vi.resetModules();
+    Dexie.dependencies.indexedDB = idb;
+    Dexie.dependencies.IDBKeyRange = IDBKeyRange;
+    const { hskFixture } = await import('./hsk/fixture');
+    (await import('./hsk/load')).setHskDataForTests(hskFixture());
+    const store = await import('./store');
+    const db = await import('./db');
+    const backup = await import('./backup');
+    await store.init();
+    await store.whenHskLoaded();
+    return { store, db, backup, idb };
+  }
+
+  it("the backup's vocab holds only workbook notes; HSK-id marks and reviews are in it; the switch is not", async () => {
+    const d = await hskDevice();
+    const list = vocab(4);
+    list.notes.push({ ...note(4), id: 'v:学习|xuexi', hanzi: '学习', pinyinNum: 'xue2 xi2' });
+    await d.store.setVocab(list);
+    expect(d.store.getState().hsk!.link.get('v:学习|xuexi')).toBe('v:学习|xuexi');
+    await d.store.setNoteStatus('v:爱|ai', 'st:studying', T0);
+    await d.store.recordReview('v:谁|shei#recog', 3, 'reveal', 1000, T0 + 1000);
+    const j = JSON.parse(strFromU8(gunzipSync((await d.backup.buildBackup()).bytes)));
+    expect(j.vocab.notes.map((n: Note) => n.id)).toEqual(list.notes.map((n) => n.id));
+    expect(JSON.stringify(j.vocab)).not.toContain('爱');
+    expect(j.marks.map((m: { note: string }) => m.note)).toEqual(['v:爱|ai']);
+    expect(j.events.map((e: ReviewEvent) => e.card)).toEqual(['v:谁|shei#recog']);
+    expect(j.prefs).not.toHaveProperty('wb');
+
+    // Restored on a fresh public-mode device (another browser profile): the statuses and the reviewed word come back.
+    vi.stubGlobal('localStorage', new MemStorage());
+    const e = await hskDevice();
+    const r = await e.backup.restoreBackup(gzipSync(strToU8(JSON.stringify({ ...j, vocab: null }))));
+    expect(r).toMatchObject({ events: 1, marks: 1, vocab: 'none' });
+    const s = e.store.getState();
+    expect(s.wb).toBe(false);
+    expect(s.notes).toEqual([]);
+    expect((await import('./hsk/book')).wordStatuses(s.notes, s.marks, undefined, s.words).get('v:爱|ai')).toBe('studying');
+    expect(s.cards.get('v:谁|shei#recog')?.reps).toBe(1);
+  });
+});
+
 describe('storage', () => {
   it('reports what the browser says, and asks for protection', async () => {
     const b = await device();

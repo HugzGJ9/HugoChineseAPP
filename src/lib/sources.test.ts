@@ -166,6 +166,38 @@ describe('a suspicious import', () => {
   });
 });
 
+describe('HSK lists (plan 2026-12-02-hsk30-lists)', () => {
+  it('the guard compares workbook notes only: HSK words are no "big drop"', async () => {
+    vi.resetModules();
+    Dexie.dependencies.indexedDB = new IDBFactory();
+    Dexie.dependencies.IDBKeyRange = IDBKeyRange;
+    const { hskFixture } = await import('./hsk/fixture');
+    (await import('./hsk/load')).setHskDataForTests(hskFixture());
+    const store = await import('./store');
+    const sources = await import('./sources');
+    await store.init();
+    await store.whenHskLoaded();
+    expect(store.getState().words).toHaveLength(12);
+
+    // First list on a public-mode device: applied, compared with nothing.
+    const first = await sources.importBytes(bytes(L1), src());
+    expect(first.applied).toBe(true);
+    expect(store.getState().pendingImport).toBeUndefined();
+    // 学习 links to its HSK row: 9 workbook notes plus 11 other HSK words are shown.
+    expect(store.getState().words).toHaveLength(9 + 11);
+
+    // The same workbook again, one word fewer: compared with his 9 notes, not with the 20 words shown.
+    const again = await sources.importBytes(bytes({ HSK五级: SHEET_A, HSK六级: SHEET_B.slice(1) }), src({ modified: T0 + 60000 }));
+    expect(again.applied).toBe(true);
+    expect(store.getState().notes).toHaveLength(8);
+
+    // A broken list is held against the workbook count.
+    const broken = await sources.importBytes(bytes(BROKEN), src({ modified: T0 + 120000 }));
+    expect(broken.applied).toBe(false);
+    expect(store.getState().pendingImport?.prevCount).toBe(8);
+  });
+});
+
 describe('rejectPendingImport', () => {
   it('the same file is not held again; a changed file is', async () => {
     const d = await withList();

@@ -250,6 +250,7 @@ interface Seen {
   folderMsg?: string;
   msMsg?: string;
   reload?: boolean;
+  hsk?: string;
 }
 let seen: Seen = { warnings: [] };
 
@@ -270,6 +271,7 @@ function watch(s: AppState) {
         : undefined,
     msMsg: s.ms.state === 'reconnect' || s.ms.state === 'error' ? s.ms.message || `Microsoft sign-in: ${s.ms.state}.` : undefined,
     reload: s.needsReload || undefined,
+    hsk: s.hskState === 'error' ? `The HSK lists couldn't load: ${s.hskError || 'unknown error'}` : undefined,
   };
   const prev = seen;
   seen = next;
@@ -283,6 +285,7 @@ function watch(s: AppState) {
   if (changed(next.folderMsg, prev.folderMsg)) logWarning('folder', next.folderMsg);
   if (changed(next.msMsg, prev.msMsg)) logWarning('ms', next.msMsg);
   if (changed(next.reload, prev.reload)) logWarning('app', 'Another tab opened a newer version of the database: reload needed.');
+  if (changed(next.hsk, prev.hsk)) logWarning('app', next.hsk);
 }
 
 function onStore() {
@@ -454,6 +457,15 @@ function displayMode(): string {
   }
 }
 
+/** The HSK lists and the workbook switch, counts only. */
+function listsLine(s: AppState): string {
+  const wb = `workbook features ${s.wb ? 'on' : 'off'}`;
+  if (s.hskState === 'error') return `Lists: HSK v1 couldn't load${s.hsk ? ` (${s.hsk.notes.length} words loaded)` : ''}; ${wb}`;
+  if (!s.hsk) return `Lists: HSK v1 not loaded; ${wb}`;
+  const pending = s.hskPending.length ? `, ${s.hskPending.join(', ')} loading` : '';
+  return `Lists: HSK v1, ${s.hsk.notes.length} words${pending}, ${s.hsk.link.size} linked; ${wb}`;
+}
+
 function cardsLine(): string {
   try {
     if (typeof performance === 'undefined' || typeof performance.getEntriesByName !== 'function') return 'cards n/a';
@@ -520,6 +532,7 @@ export async function diagnosticsText(): Promise<string> {
     `Hugo 中文 diagnostics, ${ymd(now)} ${hhmm(now)} (${utcOffset(now)})`,
     `App ${version} · ${s.device || 'no device id'} · ${displayMode()} · ${browser()} · ${online}`,
     `Data: ${plural(s.notes.length, 'word')}, ${plural(s.events.length, 'review')}, ${plural(s.marks.length, 'mark')}`,
+    listsLine(s),
     `Start: ${readyMs !== undefined ? `ready in ${readyMs} ms` : 'not ready'} · ${cardsLine()}`,
     `Sync: ${sync} · Excel: ${excel} · Folder: ${s.folder.state} · Microsoft: ${s.ms.state}`,
     `Storage: ${await storageLine()}`,

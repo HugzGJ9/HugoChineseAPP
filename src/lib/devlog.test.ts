@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Dexie from 'dexie';
 import { gunzipSync, strFromU8 } from 'fflate';
 import type { Note, VocabFile } from './types';
+import { hskFixture } from './hsk/fixture';
 
 const T0 = Date.UTC(2026, 10, 1, 12);
 
@@ -15,6 +16,8 @@ async function device(idb = new IDBFactory()) {
   const log = await import('./devlog');
   const store = await import('./store');
   const db = await import('./db');
+  // Small HSK lists: loading them never fails here (a failure is its own test).
+  (await import('./hsk/load')).setHskDataForTests(hskFixture());
   log.startDevLog();
   await store.init();
   await log.flushDevLog();
@@ -242,6 +245,8 @@ describe('device log', () => {
     expect(text).toMatch(/^Hugo 中文 diagnostics, \d{4}-\d\d-\d\d \d\d:\d\d \(UTC[+-]\d\d:\d\d\)/);
     expect(text).toMatch(new RegExp(`\\nApp \\w+ · ${store.getState().device} · browser tab · \\w+ · online\\n`));
     expect(text).toContain('Data: 1 word, 0 reviews, 0 marks');
+    // HSK lists (plan 2026-12-02-hsk30-lists WP2 step 7): counts only; 学习 links to its HSK 2 row.
+    expect(text).toContain('Lists: HSK v1, 12 words, 1 linked; workbook features on');
     expect(text).toContain('Start: ready in ');
     // The card memo (WP1) reports how the cards were derived at start.
     expect(text).toMatch(/cards (n\/a|\d+ ms, (full replay of \d+|\d+ of \d+ from cache))/);
@@ -262,6 +267,25 @@ describe('device log', () => {
     const json = strFromU8(gunzipSync((await buildBackup()).bytes));
     expect(json).not.toContain('devlog');
     expect(json).not.toContain('windows-9f8e could not be read');
+  });
+
+  it('logs once, without words, that the HSK lists could not load', async () => {
+    vi.resetModules();
+    Dexie.dependencies.indexedDB = new IDBFactory();
+    Dexie.dependencies.IDBKeyRange = IDBKeyRange;
+    const log = await import('./devlog');
+    const store = await import('./store');
+    const { setHskDataForTests } = await import('./hsk/load');
+    setHskDataForTests(null);
+    log.startDevLog();
+    await store.init();
+    expect(store.getState().hskState).toBe('error');
+    const hits = log.devLogEntries().filter((e) => e.msg.includes("HSK lists couldn't load"));
+    expect(hits).toHaveLength(1);
+    expect(hits[0].kind).toBe('app');
+    store.setSync({ state: 'idle' });
+    expect(log.devLogEntries().filter((e) => e.msg.includes("HSK lists couldn't load"))).toHaveLength(1);
+    expect(await log.diagnosticsText()).toContain("Lists: HSK v1 couldn't load; workbook features off");
   });
 
   it('reads the card timings when the start measured them', async () => {

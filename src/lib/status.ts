@@ -4,6 +4,7 @@
 import type { Explained, MarkKind, Note, RowFill, SourceRef, StatusChange, StatusMark, VocabFile, WordStatus } from './types';
 import { rgbToHsl } from './xlsx/read';
 import { isGreen, sheetTag } from './import/build';
+import type { HskRef } from './hsk/types';
 
 /** Display order. */
 export const WORD_STATUSES: WordStatus[] = ['new', 'studying', 'notknown', 'mastered'];
@@ -213,6 +214,8 @@ export interface SheetRow {
   status: WordStatus;
   /** The mark the status comes from, when a mark wins over the colour. */
   mark?: StatusMark;
+  /** HSK tab rows only (hsk/book.ts `bookRows`, in memory): where the word sits in the HSK lists. */
+  hsk?: HskRef;
 }
 
 /**

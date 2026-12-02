@@ -1,5 +1,12 @@
 // App state in memory, persisted to IndexedDB. Cards are always derived from notes + seeds + events.
 // Full derivations reuse a per-word card memo (engine/memo.ts, kv `cardsMemo`, a device-only cache, STORE-2).
+//
+// HSK lists (plan 2026-12-02-hsk30-lists D5–D9, D12): `notes`/`noteMap` stay "the workbook list" (sync, import guard,
+// PC copy, write-back, backups, strokes). `words`/`wordMap` = workbook notes (switch `wb` on) plus the HSK words not
+// linked to one (hsk/book.ts): screens and the engine use these. Events and marks views are resolved over the word ids
+// with the HSK link aliases plus the workbook renames (meta wins). Cards exist for workbook notes and for words with a
+// review event or an engine mark (`studyNotes`, D8). Nothing HSK-specific is stored. The lists load with the database
+// reads; HSK 7–9 (the largest file) is merged after `ready` (`hskPending`), so it never delays the first screen.
 import { useRef, useSyncExternalStore } from 'react';
 import {
   SHARED_PREFS,
@@ -23,10 +30,14 @@ import {
   type Settings,
 } from './db';
 import type { CardState, Grade, MarkKind, Note, PendingImport, ReviewEvent, StatusChange, StatusMark, VocabFile, WordStatus } from './types';
-import { addDays, applyReview, dayStart, deriveCards, noteOfCard, resolveEventCards, resolveMarkNotes } from './engine/schedule';
+import { addDays, applyReview, cardId as cardIdOf, cardTypes, dayStart, deriveCards, noteOfCard, resolveEventCards, resolveMarkNotes } from './engine/schedule';
 import { decodeMemo, deriveWithMemo, deriveWithMemoAsync, encodeMemo, memoEnv, yieldToMain, type CardMemo, type DeriveResult } from './engine/memo';
 import { noteStatuses, sheetRows } from './status';
 import { latestWrongMarks, WRONG_OFF, WRONG_ON } from './wrong';
+import { resolveWorkbookSwitch, setWorkbookSwitch, workbookPref } from './features';
+import { loadHskData, loadHskIndex, loadHskLevels, type HskData } from './hsk/load';
+import { buildBook, composeWords, studiedIds } from './hsk/book';
+import { HSK_LEVELS, type HskBook, type HskIndexFile, type HskLevel, type HskLevelFile } from './hsk/types';
 
 export type Lang = 'en' | 'fr';
 
@@ -101,6 +112,19 @@ export interface AppState {
   pendingImport?: PendingImport;
   /** Another tab opened a newer version of the database: this tab's connection is closed and the app must reload. */
   needsReload?: boolean;
+  /** The workbook switch of this device (features.ts, D9): his sheets, sync, Microsoft and the PC folder. */
+  wb: boolean;
+  /** What screens and the engine use: workbook notes (switch on), then the HSK words not linked to one. */
+  words: Note[];
+  wordMap: Map<string, Note>;
+  /** The HSK words and their links to the workbook; null while not loaded or after a failure. */
+  hsk: HskBook | null;
+  /** 'off' before the lists are asked for; 'error' = some list could not load (Retry: reloadHsk). */
+  hskState: 'off' | 'ok' | 'error';
+  /** Levels still loading (HSK 7–9 arrives after the first screen). */
+  hskPending: HskLevel[];
+  /** Why the lists could not load (no words; logged in the device log). */
+  hskError?: string;
   /** Bumped on every change, for memoised selectors. */
   rev: number;
 }
@@ -120,6 +144,12 @@ let state: AppState = {
   folder: { state: 'off' },
   ms: { state: 'off' },
   excel: { state: 'off' },
+  wb: false,
+  words: [],
+  wordMap: new Map(),
+  hsk: null,
+  hskState: 'off',
+  hskPending: [],
   rev: 0,
 };
 
@@ -257,16 +287,152 @@ let rawMarks: StatusMark[] = [];
 // Bumped on every in-memory change, so a reload that read the database before it does not overwrite it.
 let gen = 0;
 
-function eventsView(events: ReviewEvent[], notes: Note[], meta: VocabMeta | null): ReviewEvent[] {
-  const aliases = meta?.aliases;
-  if (!aliases || !Object.keys(aliases).length) return events;
-  return resolveEventCards(events, aliases, new Set(notes.map((n) => n.id)));
+// ---------- words: workbook notes and HSK lists ----------
+
+/** One composition of the words: what the views and the engine resolve against. */
+interface Words {
+  hsk: HskBook | null;
+  words: Note[];
+  wordMap: Map<string, Note>;
+  /** HSK link aliases plus the workbook renames (meta wins). */
+  aliases: Record<string, string>;
+  /** Ids of `words`. */
+  ids: Set<string>;
+  /** Ids of the workbook notes among them (none with the switch off): they always have cards. */
+  wbIds: Set<string>;
 }
 
-function marksView(marks: StatusMark[], notes: Note[], meta: VocabMeta | null): StatusMark[] {
-  const aliases = meta?.aliases;
-  if (!aliases || !Object.keys(aliases).length || !marks.length) return marks;
-  return resolveMarkNotes(marks, aliases, new Set(notes.map((n) => n.id)));
+// The HSK levels loaded so far (never stored), and the composition the current state was built from.
+let hskData: HskData | null = null;
+let ctx: Words = { hsk: null, words: [], wordMap: new Map(), aliases: {}, ids: new Set(), wbIds: new Set() };
+
+/** Levels merged after `ready` (the largest file); the others load with the database reads. */
+const LATE_LEVELS: readonly HskLevel[] = ['7-9'];
+const EARLY_LEVELS: readonly HskLevel[] = HSK_LEVELS.filter((l) => !LATE_LEVELS.includes(l));
+
+function compose(notes: Note[], meta: VocabMeta | null, wb: boolean): Words {
+  const hsk = buildBook(hskData, wb ? notes : [], meta?.aliases);
+  const words = composeWords(wb, notes, hsk);
+  return {
+    hsk,
+    words,
+    wordMap: new Map(words.map((n) => [n.id, n])),
+    aliases: { ...(hsk?.aliases ?? {}), ...(meta?.aliases ?? {}) },
+    ids: new Set(words.map((n) => n.id)),
+    wbIds: wb ? new Set(notes.map((n) => n.id)) : new Set(),
+  };
+}
+
+/** The state fields of a composition; it becomes the current one (call right before `set`). */
+function wordFields(c: Words): Pick<AppState, 'hsk' | 'words' | 'wordMap'> {
+  ctx = c;
+  return { hsk: c.hsk, words: c.words, wordMap: c.wordMap };
+}
+
+function eventsView(events: ReviewEvent[], c: Words): ReviewEvent[] {
+  if (!Object.keys(c.aliases).length) return events;
+  return resolveEventCards(events, c.aliases, c.ids);
+}
+
+function marksView(marks: StatusMark[], c: Words): StatusMark[] {
+  if (!Object.keys(c.aliases).length || !marks.length) return marks;
+  return resolveMarkNotes(marks, c.aliases, c.ids);
+}
+
+/** Words that get cards (D8): workbook notes, plus words with a review event or an engine mark. */
+function study(c: Words, events: ReviewEvent[], marks: StatusMark[]): Note[] {
+  const touched = studiedIds(events, marks);
+  return c.words.filter((n) => c.wbIds.has(n.id) || touched.has(n.id));
+}
+
+function cardsOf(c: Words, events: ReviewEvent[], marks: StatusMark[], meta: VocabMeta | null, settings: Settings): Map<string, CardState> {
+  return rebuild(study(c, events, marks), events, meta?.seeds ?? {}, settings, marks);
+}
+
+function hskMeasure(name: string, start: number, detail: Record<string, unknown>) {
+  try {
+    performance.measure(name, { start, end: performance.now(), detail });
+  } catch {
+    // no User Timing here
+  }
+}
+
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Load the lists: the index, then the early levels (awaited by init) and the late ones (merged after ready). */
+function startHskLoad(): { early: Promise<HskData>; late: Promise<HskLevelFile[]>; t0: number } {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  const index: Promise<HskIndexFile> = loadHskIndex();
+  const early = index.then(async (ix) => ({ index: ix, levels: await loadHskLevels(ix, EARLY_LEVELS) }));
+  const late = index.then((ix) => loadHskLevels(ix, LATE_LEVELS));
+  // Awaited later (after ready): not an unhandled rejection meanwhile.
+  late.catch(() => undefined);
+  early.catch(() => undefined);
+  return { early, late, t0 };
+}
+
+let hskLate: Promise<void> = Promise.resolve();
+
+/** Settles once the levels still loading are merged (or failed). For tests and checks. */
+export function whenHskLoaded(): Promise<void> {
+  return hskLate;
+}
+
+/** Words, views and cards composed again from memory (the HSK lists changed). */
+function recompose(extra: Partial<AppState> = {}): void {
+  const c = compose(state.notes, state.meta, state.wb);
+  const events = eventsView(raw, c);
+  const marks = marksView(rawMarks, c);
+  const cards = cardsOf(c, events, marks, state.meta, state.settings);
+  set({ ...wordFields(c), events, marks, cards, ...extra });
+}
+
+function mergeLate(late: Promise<HskLevelFile[]>, t0: number): Promise<void> {
+  return late.then(
+    (levels) => {
+      if (!hskData) return;
+      hskData = { index: hskData.index, levels: [...hskData.levels, ...levels] };
+      recompose({ hskPending: [] });
+      hskMeasure('hz:hsk:all', t0, { words: state.hsk?.notes.length ?? 0, linked: state.hsk?.link.size ?? 0 });
+    },
+    (e: unknown) => {
+      if (state.hskState === 'error') return;
+      set({ hskState: 'error', hskPending: [], hskError: errText(e) });
+    },
+  );
+}
+
+/** Load the lists again (Retry after "The HSK lists couldn't load"). */
+export async function reloadHsk(): Promise<void> {
+  const t0 = performance.now();
+  set({ hskState: 'off', hskPending: [...HSK_LEVELS], hskError: undefined });
+  let data: HskData;
+  try {
+    data = await loadHskData();
+  } catch (e) {
+    set({ hskState: 'error', hskPending: [], hskError: errText(e) });
+    return;
+  }
+  hskData = data;
+  recompose({ hskState: 'ok', hskPending: [] });
+  hskMeasure('hz:hsk', t0, { words: state.hsk?.notes.length ?? 0, retry: true });
+}
+
+// Fresh cards of words without stored cards (a word sent to reviews from Sheets or Cards), per words and settings.
+let freshCards: { words: Note[]; settings: Settings; map: Map<string, CardState | undefined> } | null = null;
+
+/** A card's state: the stored one, or a fresh derived one for a word that has no cards yet (D8). */
+export function cardFor(cardId: string): CardState | undefined {
+  const c = state.cards.get(cardId);
+  if (c) return c;
+  if (!freshCards || freshCards.words !== state.words || freshCards.settings !== state.settings) {
+    freshCards = { words: state.words, settings: state.settings, map: new Map() };
+  }
+  if (freshCards.map.has(cardId)) return freshCards.map.get(cardId);
+  const note = state.wordMap.get(noteOfCard(cardId));
+  const out = note ? deriveCards([note], [], {}, engineSettings(state.settings), []).find((x) => x.id === cardId) : undefined;
+  freshCards.map.set(cardId, out);
+  return out;
 }
 
 // ---------- status marks in the database ----------
@@ -338,18 +504,21 @@ export async function reloadFromDb(): Promise<void> {
     if (g !== gen) continue; // this tab changed something meanwhile: read again
     raw = events;
     rawMarks = marks;
-    const view = eventsView(events, notes, meta);
-    const mview = marksView(marks, notes, meta);
+    const c = compose(notes, meta, state.wb);
+    const view = eventsView(events, c);
+    const mview = marksView(marks, c);
+    const cards = cardsOf(c, view, mview, meta, settings);
     set({
       device,
       settings,
       notes,
       noteMap: new Map(notes.map((n) => [n.id, n])),
+      ...wordFields(c),
       events: view,
       marks: mview,
       meta,
       pendingImport: pendingImport ?? undefined,
-      cards: rebuild(notes, view, meta?.seeds ?? {}, settings, mview),
+      cards,
       // localStorage is shared by the tabs: another tab may have changed the language.
       lang: langPref(state.lang),
     });
@@ -383,7 +552,8 @@ async function migrateMonths(me: string): Promise<void> {
 export async function init(): Promise<void> {
   const me = await deviceId();
   await migrateMonths(me);
-  const [settings, notes, events, meta, pendingImport, marks, memoRow] = await Promise.all([
+  const load = startHskLoad();
+  const [settings, notes, events, meta, pendingImport, marks, memoRow, wb, early] = await Promise.all([
     getSettings(),
     db.notes.orderBy('order').toArray(),
     db.events.toArray(),
@@ -391,27 +561,42 @@ export async function init(): Promise<void> {
     kvGet<PendingImport | null>('pendingImport', null),
     loadMarks(),
     kvGet<unknown>(MEMO_KEY, null),
+    resolveWorkbookSwitch(),
+    load.early.then(
+      (d): HskData | Error => d,
+      (e: unknown) => (e instanceof Error ? e : new Error(String(e))),
+    ),
   ]);
   raw = events;
   rawMarks = marks;
   const g = ++gen;
-  let view = eventsView(events, notes, meta);
-  let mview = marksView(marks, notes, meta);
+  hskData = early instanceof Error ? null : early;
+  const hskFields: Pick<AppState, 'hskState' | 'hskPending' | 'hskError'> =
+    early instanceof Error ? { hskState: 'error', hskPending: [], hskError: early.message } : { hskState: 'ok', hskPending: [...LATE_LEVELS], hskError: undefined };
+  // The HSK words are built level by level from the files; a turn for the main thread before the linking and views.
+  await yieldToMain();
+  let c = compose(notes, meta, wb);
+  if (hskData) hskMeasure('hz:hsk', load.t0, { words: c.hsk?.notes.length ?? 0, linked: c.hsk?.link.size ?? 0 });
+  let view = eventsView(events, c);
+  let mview = marksView(marks, c);
   const seeds = meta?.seeds ?? {};
   const es = engineSettings(settings);
   const prev = decodeMemo(memoRow, memoEnv(es));
   // Words whose cards match their memo entry are not replayed; a full replay runs in slices (D5).
   const t0 = performance.now();
-  const r = await deriveWithMemoAsync(notes, view, seeds, es, mview, prev);
+  let scope = study(c, view, mview);
+  const r = await deriveWithMemoAsync(scope, view, seeds, es, mview, prev);
   const t1 = performance.now();
-  keepMemo(prev, r, notes.length, t1 - t0);
+  keepMemo(prev, r, scope.length, t1 - t0);
   const detail = { total: stats.total, cached: stats.cached, replayed: stats.replayed, full: stats.full };
-  let cards = new Map(r.cards.map((c) => [c.id, c]));
+  let cards = new Map(r.cards.map((x) => [x.id, x]));
   if (g !== gen) {
     // Guard: nothing should change the store before `ready`; if something did, derive again from what is in memory.
-    view = eventsView(raw, notes, meta);
-    mview = marksView(rawMarks, notes, meta);
-    cards = rebuild(notes, view, seeds, settings, mview);
+    c = compose(notes, meta, wb);
+    view = eventsView(raw, c);
+    mview = marksView(rawMarks, c);
+    scope = study(c, view, mview);
+    cards = rebuild(scope, view, seeds, settings, mview);
   }
   try {
     performance.measure('hz:cards', { start: t0, end: t1, detail });
@@ -428,6 +613,9 @@ export async function init(): Promise<void> {
     settings,
     notes,
     noteMap: new Map(notes.map((n) => [n.id, n])),
+    wb,
+    ...wordFields(c),
+    ...hskFields,
     events: view,
     marks: mview,
     meta,
@@ -435,6 +623,7 @@ export async function init(): Promise<void> {
     pendingImport: pendingImport ?? undefined,
     lang: langPref(state.lang),
   });
+  if (hskData) hskLate = mergeLate(load.late, load.t0);
   openChannel();
   watchSharedPrefs();
   watchMemo();
@@ -548,12 +737,20 @@ export async function setVocab(vf: VocabFile, exactSeeds = false): Promise<Statu
     await kvSet('vocabMeta', meta);
   });
   gen++;
-  const events = eventsView(raw, notes, meta);
-  const marks = marksView(rawMarks, notes, meta);
-  const cards = rebuild(notes, events, meta.seeds, state.settings, marks);
+  // A word list on a device whose switch was never set: it now holds workbook data, so the switch comes on (D9), as it
+  // would at the next start. A switch turned off stays off.
+  let wb = state.wb;
+  if (!wb && workbookPref() === null) {
+    setWorkbookSwitch(true, { reload: false });
+    wb = true;
+  }
+  const c = compose(notes, meta, wb);
+  const events = eventsView(raw, c);
+  const marks = marksView(rawMarks, c);
+  const cards = cardsOf(c, events, marks, meta, state.settings);
   const noteMap = new Map(notes.map((n) => [n.id, n]));
   const changes = before ? statusChanges(before, currentStatuses(notes, marks, meta), noteMap) : [];
-  set({ notes, noteMap, meta, events, marks, cards, ...(changes.length ? { excelChanges: addExcelChanges(changes) } : {}) });
+  set({ notes, noteMap, meta, wb, ...wordFields(c), events, marks, cards, ...(changes.length ? { excelChanges: addExcelChanges(changes) } : {}) });
   broadcast('vocab');
   return changes;
 }
@@ -581,7 +778,7 @@ export async function updateSettings(patch: Partial<Settings>, fromSync = false)
   gen++;
   set({
     settings,
-    ...(engineChanged ? { cards: rebuild(state.notes, state.events, state.meta?.seeds ?? {}, settings, state.marks) } : {}),
+    ...(engineChanged ? { cards: cardsOf(ctx, state.events, state.marks, state.meta, settings) } : {}),
     ...(prefsChanged ? { lang: langPref(state.lang) } : {}),
   });
   broadcast('settings');
@@ -665,12 +862,14 @@ export async function recordReview(cardId: string, r: Grade, mode: string, durat
   });
   gen++;
   raw = [...raw, ev];
-  const events = [...state.events, ev];
+  // In the view, a card id of a renamed or linked word (an HSK id) points at the word shown; the stored event keeps it.
+  const view = eventsView([ev], ctx)[0];
+  const events = [...state.events, view];
   const cards = new Map(state.cards);
-  const prev = cards.get(cardId);
+  const prev = cards.get(view.card);
   if (prev) {
     const next = applyReview(prev, ev, state.settings.retention);
-    cards.set(cardId, next);
+    cards.set(view.card, next);
     // Unlock siblings (recall/listen) once the word has been seen.
     for (const c of cards.values()) {
       if (c.note === prev.note && c.locked) {
@@ -678,8 +877,13 @@ export async function recordReview(cardId: string, r: Grade, mode: string, durat
         cards.set(c.id, { ...rest, due: addDays(dayStart(t), 1) });
       }
     }
+    set({ events, cards });
+  } else {
+    // A word without cards (an HSK word sent to reviews, D8): its first review brings it into the engine.
+    set({ events });
+    const nid = noteOfCard(view.card);
+    if (state.wordMap.has(nid)) rebuildNote([nid]);
   }
-  set({ events, cards });
   broadcast('review');
   notifyLocalChange();
   return ev;
@@ -705,9 +909,9 @@ export async function undoReview(eventId: string): Promise<void> {
 
 /** Rebuild the events and marks views and every card from what is in memory (after merges made with `rebuild: false`). */
 export function rebuildAll(): void {
-  const events = eventsView(raw, state.notes, state.meta);
-  const marks = marksView(rawMarks, state.notes, state.meta);
-  set({ events, marks, cards: rebuild(state.notes, events, state.meta?.seeds ?? {}, state.settings, marks) });
+  const events = eventsView(raw, ctx);
+  const marks = marksView(rawMarks, ctx);
+  set({ events, marks, cards: cardsOf(ctx, events, marks, state.meta, state.settings) });
 }
 
 // ---------- status marks set by Hugo ----------
@@ -717,23 +921,28 @@ export function rebuildAll(): void {
  * alone (memo D3): the word no longer matches its fingerprint and is replayed by the next full derivation.
  */
 function rebuildNote(noteIds: string[]): void {
-  const marks = marksView(rawMarks, state.notes, state.meta);
+  const marks = marksView(rawMarks, ctx);
   const cards = new Map(state.cards);
+  const es = engineSettings(state.settings);
   for (const id of new Set(noteIds)) {
-    const note = state.noteMap.get(id);
+    const note = state.wordMap.get(id);
     if (!note) continue;
     const evs = state.events.filter((e) => noteOfCard(e.card) === id);
     const ms = marks.filter((m) => m.note === id);
-    for (const c of deriveCards([note], evs, state.meta?.seeds ?? {}, engineSettings(state.settings), ms)) cards.set(c.id, c);
+    // Only words in the engine's scope have cards (D8): a word whose last review or engine mark went away loses them.
+    if (!ctx.wbIds.has(id) && !evs.length && !studiedIds([], ms).size) {
+      for (const type of cardTypes(note, es)) cards.delete(cardIdOf(id, type));
+      continue;
+    }
+    for (const c of deriveCards([note], evs, state.meta?.seeds ?? {}, es, ms)) cards.set(c.id, c);
   }
   set({ marks, cards });
 }
 
-/** Note ids a raw mark applies to in the current view (it may point at a renamed word). */
+/** Note ids a raw mark applies to in the current view (it may point at a renamed or linked word). */
 function viewNote(m: StatusMark): string {
-  const aliases = state.meta?.aliases;
-  if (!aliases || !Object.keys(aliases).length) return m.note;
-  return resolveMarkNotes([m], aliases, new Set(state.notes.map((n) => n.id)))[0]?.note ?? m.note;
+  if (!Object.keys(ctx.aliases).length) return m.note;
+  return resolveMarkNotes([m], ctx.aliases, ctx.ids)[0]?.note ?? m.note;
 }
 
 /** Hugo sets the status of a word (every card of it): saved as a mark on this device, replayed with the reviews. */
@@ -765,7 +974,7 @@ export async function setWrong(noteIds: string[], on: boolean, t = Date.now()): 
   const a: MarkKind = on ? WRONG_ON : WRONG_OFF;
   const marks: StatusMark[] = [];
   for (const id of new Set(noteIds)) {
-    if (!state.noteMap.has(id)) continue;
+    if (!state.wordMap.has(id)) continue;
     const cur = latest.get(id);
     if ((cur?.a === WRONG_ON) === on) continue;
     const mt = cur && cur.t >= t ? cur.t + 1 : t;
@@ -783,7 +992,7 @@ export async function setWrong(noteIds: string[], on: boolean, t = Date.now()): 
   });
   gen++;
   rawMarks = [...rawMarks, ...marks];
-  set({ marks: marksView(rawMarks, state.notes, state.meta) });
+  set({ marks: marksView(rawMarks, ctx) });
   broadcast('mark');
   notifyLocalChange();
   return marks.length;
@@ -1000,7 +1209,10 @@ export async function wipeAll(): Promise<void> {
   memoPending = false;
   await db.delete();
   try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('hz.')) localStorage.removeItem(k);
+    // Every hz.* key, the workbook switch `hz.wb` included (features.ts).
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i) ?? '');
+    for (const k of keys) if (k.startsWith('hz.')) localStorage.removeItem(k);
   } catch {
     // ignore
   }

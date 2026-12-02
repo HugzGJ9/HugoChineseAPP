@@ -11,6 +11,8 @@ import type { Note, VocabFile } from './types';
 import type { PatchRequest, PatchResult } from './xlsx/patch';
 import { FakeLocation, FakeMicrosoft, fakeSignIn, type FakeItem } from './ms/fake';
 import { quickXorHash } from './ms/qxh';
+import { hskFixture } from './hsk/fixture';
+import type { HskData } from './hsk/load';
 
 type Rows = [string, string | null][];
 
@@ -148,12 +150,13 @@ const routed = async (input: string | URL | Request, init: RequestInit = {}): Pr
   return res;
 };
 
-async function dev(idb = new IDBFactory(), signIn = true) {
+async function dev(idb = new IDBFactory(), signIn = true, hsk?: HskData) {
   vi.resetModules();
   vi.doMock('./db', async (importOriginal) => {
     const m = await importOriginal<typeof import('./db')>();
     return { ...m, kvGet: <T,>(k: string, f: T) => (k === 'folderHandle' ? Promise.resolve((h.dir ?? f) as T) : m.kvGet(k, f)) };
   });
+  if (hsk) (await import('./hsk/load')).setHskDataForTests(hsk);
   Dexie.dependencies.indexedDB = idb;
   Dexie.dependencies.IDBKeyRange = IDBKeyRange;
   const store = await import('./store');
@@ -416,6 +419,37 @@ describe('writing statuses into the workbook', () => {
     expect(s.meta!.colourSince![key('朋友')]).toEqual(['mastered', mark.t]);
     expect(s.excelChanges).toBeUndefined();
     expect(await again.intents.liveIntents()).toEqual([]);
+  });
+});
+
+describe('HSK lists (plan 2026-12-02-hsk30-lists)', () => {
+  // 朋友 ci2 links to its HSK row `v:朋友|w1~2` (a collision group, by the tones); 爱 is an HSK-only word.
+  const lists = () =>
+    hskFixture([
+      { level: '1', i: 'v:朋友|w1~2', w: '朋友', p: 'cí', q: 'ci2' },
+      { level: '1', i: 'v:朋友|w1~4', w: '朋友', p: 'cì', q: 'ci4' },
+      { level: '2', i: 'v:爱|ai', w: '爱', p: 'ài', q: 'ai4' },
+    ]);
+
+  it('a mark from an HSK row of a linked word is written into his row; an HSK-only mark writes nothing', async () => {
+    const p = await ready(await dev(undefined, true, lists()));
+    await p.store.whenHskLoaded();
+    expect(p.store.getState().wb).toBe(true);
+    expect(p.store.getState().hsk!.link.get('v:朋友|w1~2')).toBe(id('朋友'));
+
+    await p.store.setNoteStatus('v:爱|ai', 'st:mastered');
+    expect(p.workbook.pendingFills()).toEqual([]);
+    const n = workbookPuts().length;
+    await p.workbook.writeBack();
+    expect(workbookPuts()).toHaveLength(n);
+
+    advance(1000);
+    const mark = await p.store.setNoteStatus('v:朋友|w1~2', 'st:mastered');
+    expect(p.workbook.pendingFills()).toMatchObject([{ row: 3, hanzi: '朋友', fill: GREEN, status: 'mastered', t: mark.t }]);
+    await p.workbook.writeBack();
+    expect(colourOf(wbItem, '朋友')).toBe(GREEN);
+    expect(rowsOf(wbItem).filter(([hz]) => hz !== '朋友')).toEqual(ROWS.filter(([hz]) => hz !== '朋友'));
+    expect(rowsOf(wbItem).some(([hz]) => hz === '爱')).toBe(false);
   });
 });
 

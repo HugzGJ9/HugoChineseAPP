@@ -21,6 +21,8 @@ const auth = takeAuthResponse();
 
 init()
   .then(async () => {
+    // The public app (workbook switch off, D9): no PC folder, workbook, sync or Microsoft code at all.
+    if (!getState().wb) return void startWarmOffline();
     onFolderMessage(toast);
     onWorkbookMessage(toast);
     // Sync took an older shared list while the workbook here was newer: read the workbook again on top of it (plan D3).

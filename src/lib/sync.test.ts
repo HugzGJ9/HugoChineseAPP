@@ -9,6 +9,8 @@ import { latestMarks } from './engine/schedule';
 import { sheetRows } from './status';
 import { FakeLocation, FakeMicrosoft, fakeSignIn } from './ms/fake';
 import { fromOdName, toOdName } from './syncstore';
+import { hskFixture } from './hsk/fixture';
+import type { HskData } from './hsk/load';
 
 class FakeGitHub {
   files = new Map<string, { sha: string; bytes: Uint8Array }>();
@@ -869,6 +871,84 @@ describe('Wrong label (flag:wrong / unflag:wrong marks)', () => {
     await pc.sync.syncNow();
     expect(wrongNotes(pc.store.getState().marks)).toEqual(new Set());
     expect(wrongNotes(phone.store.getState().marks)).toEqual(new Set());
+  });
+});
+
+describe('HSK lists: sync stays workbook-only (plan 2026-12-02-hsk30-lists)', () => {
+  /** A device with these HSK lists (null = it has none, like an app version from before them). */
+  async function hskDevice(data: HskData | null, idb = new IDBFactory()) {
+    vi.resetModules();
+    Dexie.dependencies.indexedDB = idb;
+    Dexie.dependencies.IDBKeyRange = IDBKeyRange;
+    (await import('./hsk/load')).setHskDataForTests(data);
+    const store = await import('./store');
+    const sync = await import('./sync');
+    const db = await import('./db');
+    const book = await import('./hsk/book');
+    await store.init();
+    await store.whenHskLoaded();
+    return { store, sync, db, book, idb, id: store.getState().device };
+  }
+  /** 6 workbook words; the first is 只 zhǐ, which links to the HSK 3 row `v:只|zhi~3`. */
+  function list(): VocabFile {
+    const v = vocab(6, T0);
+    v.notes[0] = { ...v.notes[0], id: 'v:只|zhi', hanzi: '只', pinyin: 'zhǐ', pinyinNum: 'zhi3' };
+    v.seeds = {};
+    return v;
+  }
+  const pulledVocab = (): VocabFile => JSON.parse(new TextDecoder().decode(gunzipSync(gh.files.get('vocab.json.gz')!.bytes)));
+
+  it('vocab.json.gz holds exactly the workbook notes; HSK-id marks and events round-trip', async () => {
+    const pc = await hskDevice(hskFixture());
+    await pc.store.setVocab(list());
+    await pc.db.kvSet('vocabDirty', true);
+    expect(pc.store.getState().words.length).toBeGreaterThan(6);
+    await pc.store.setNoteStatus('v:爱|ai', 'st:studying', T0 + 1000);
+    await pc.store.setNoteStatus('v:只|zhi~1', 'st:mastered', T0 + 1500);
+    await pc.store.recordReview('v:爱|ai#recog', 3, 'reveal', 1000, T0 + 2000);
+    await pc.sync.linkRepo(LINK);
+    expect(pc.store.getState().sync.state).toBe('idle');
+    expect(pulledVocab().notes.map((n) => n.id)).toEqual(list().notes.map((n) => n.id));
+    expect(JSON.stringify(pulledVocab())).not.toContain('爱');
+    const marks = JSON.parse(gh.text(`marks/${pc.id}/2026-11.json`)).marks.map((r: unknown[]) => r[1]);
+    expect(marks.sort()).toEqual(['v:只|zhi~1', 'v:爱|ai']);
+    expect(JSON.parse(gh.text(`events/${pc.id}/2026-11.json`)).events.map((r: unknown[]) => r[1])).toEqual(['v:爱|ai#recog']);
+
+    // Another device with the lists: the same statuses and cards.
+    const phone = await hskDevice(hskFixture());
+    await phone.sync.linkRepo(LINK);
+    const st = (s: ReturnType<typeof pc.store.getState>) => phone.book.wordStatuses(s.notes, s.marks, s.meta?.colourSince, s.words);
+    expect(st(phone.store.getState()).get('v:爱|ai')).toBe('studying');
+    expect(st(phone.store.getState()).get('v:只|zhi~1')).toBe('mastered');
+    expect(snapshot(phone.store.getState().cards)).toEqual(snapshot(pc.store.getState().cards));
+    expect(phone.store.getState().cards.has('v:爱|ai#recog')).toBe(true);
+  });
+
+  it('a device without the lists (the current reader) keeps HSK-id marks and events and ignores them', async () => {
+    const pc = await hskDevice(hskFixture());
+    await pc.store.setVocab(list());
+    await pc.db.kvSet('vocabDirty', true);
+    await pc.store.setNoteStatus('v:爱|ai', 'st:studying', T0 + 1000);
+    await pc.store.recordReview('v:爱|ai#recog', 3, 'reveal', 1000, T0 + 2000);
+    await pc.store.recordReview('v:词1|ci1#recog', 3, 'reveal', 1000, T0 + 3000);
+    await pc.sync.linkRepo(LINK);
+
+    const old = await hskDevice(null);
+    await old.sync.linkRepo(LINK);
+    const s = old.store.getState();
+    expect(s.sync.state).toBe('idle');
+    expect(s.sync.warnings ?? []).toEqual([]);
+    expect(s.sync.updateNeeded).toBeFalsy();
+    expect(s.notes.map((n) => n.id)).toEqual(list().notes.map((n) => n.id));
+    expect(s.marks.map((m) => m.note)).toEqual(['v:爱|ai']);
+    expect(s.events.map((e) => e.card).sort()).toEqual(['v:爱|ai#recog', 'v:词1|ci1#recog']);
+    expect([...s.cards.keys()].some((k) => k.startsWith('v:爱|ai'))).toBe(false);
+    expect(s.cards.get('v:词1|ci1#recog')?.reps).toBe(1);
+    // It writes back nothing of the computer's, and its own sync leaves the files as they were.
+    const before = new Map([...gh.files].map(([k, f]) => [k, f.sha]));
+    await old.sync.syncNow();
+    for (const [k, sha] of before) if (!k.startsWith('devices/')) expect(gh.files.get(k)!.sha, k).toBe(sha);
+    expect(pulledVocab().notes).toHaveLength(6);
   });
 });
 

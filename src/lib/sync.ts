@@ -214,7 +214,9 @@ export function decodeKey(key: string): RepoLink | null {
 
 export type SyncTarget = 'github' | 'onedrive';
 
-const K_TARGET = 'syncTarget';
+/** kv key of the sync target (also read by features.ts, which can't import this module: store → features → sync → store). */
+export const SYNC_TARGET_KEY = 'syncTarget';
+const K_TARGET = SYNC_TARGET_KEY;
 /** Known version tag per path: GitHub blob shas (syncShas, as before) and OneDrive eTags (syncTags). */
 const knownKey = (kind: SyncStore['kind']) => (kind === 'github' ? 'syncShas' : 'syncTags');
 /** When this device linked the OneDrive folder (its link stamp, as in devices/<id>.json). */
