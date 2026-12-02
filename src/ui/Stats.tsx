@@ -55,13 +55,17 @@ function Bars({ values, labels, cls, title, extra }: { values: number[]; labels:
 }
 
 export function Stats() {
-  const { notes, cards, events, device, marks } = useAppPick('notes', 'cards', 'events', 'device', 'marks');
+  const { words, cards, events, device, marks } = useAppPick('words', 'cards', 'events', 'device', 'marks');
   const now = Date.now();
   const days = useMemo(() => daily(events, 30, now), [events, now]);
   const fc = useMemo(() => forecast([...cards.values()], 30, now), [cards, now]);
   const ret = useMemo(() => retention30(events, now), [events, now]);
-  const counts = useMemo(() => statusCounts(notes.filter((n) => n.kind === 'vocab'), groupCards(cards.values()), now), [notes, cards, now]);
-  const byYou = useMemo(() => markCounts(marks, new Set(notes.map((n) => n.id))), [marks, notes]);
+  const counts = useMemo(() => {
+    // Words without cards (HSK words not sent to reviews) are not counted as New.
+    const by = groupCards(cards.values());
+    return statusCounts(words.filter((n) => n.kind === 'vocab' && by.has(n.id)), by, now);
+  }, [words, cards, now]);
+  const byYou = useMemo(() => markCounts(marks, new Set(words.map((n) => n.id))), [marks, words]);
   const st = useMemo(() => streak(events, now), [events, now]);
   const devices = useMemo(() => {
     const m: Record<string, number> = {};
@@ -118,6 +122,31 @@ export function Stats() {
   );
 }
 
+function HskLinks() {
+  const hsk = useApp((s) => s.hsk);
+  if (!hsk) return null;
+  const KIND = { reading: 'linked, tones differ', erhua: 'linked, erhua only', 'unlinked-reading': 'same word, other reading, not linked', ambiguous: 'several matches, not linked' } as const;
+  return (
+    <Section title={`HSK links (${hsk.issues.length})`} footer={`${hsk.link.size.toLocaleString()} HSK words linked to your workbook.`}>
+      {hsk.issues.length ? (
+        hsk.issues.map((i, k) => (
+          <Row
+            key={k}
+            label={
+              <>
+                <span className="zh">{i.hanzi}</span> {KIND[i.kind]}
+              </>
+            }
+            detail={`HSK ${i.n}${i.yours ? ` · yours ${i.yours}` : ''} · syllabus ${i.hsk}`}
+          />
+        ))
+      ) : (
+        <Row label="No differences." />
+      )}
+    </Section>
+  );
+}
+
 export function Report() {
   const meta = useApp((s) => s.meta);
   if (!meta) return <div className="main"><TopBar title="Import report" back="#/settings/advanced" /><p className="muted">Import your Excel file first.</p></div>;
@@ -163,6 +192,7 @@ export function Report() {
         <Section title={`Notes (${infos.length})`} footer="Handled automatically: converted formats, merged repeats, possible neutral tones.">
           {infos.length > 0 ? <Issues rows={infos} /> : <Row label="No notes." />}
         </Section>
+        <HskLinks />
       </div>
     </div>
   );

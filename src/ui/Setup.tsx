@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/store';
+import { setWorkbookSwitch } from '../lib/features';
 import type qrcode from 'qrcode-generator';
 import { allowFolder, checkFolder, folderSupported, linkFolder, unlinkFolder, writeCopy } from '../lib/folder';
 import {
@@ -644,6 +645,11 @@ export function LinkPage({ keyText }: { keyText: string }) {
   const [key] = useState(keyText);
   const linked = useApp((s) => s.sync.state !== 'off');
   const valid = !!decodeKey(key);
+  const wb = useApp((s) => s.wb);
+  // A link page turns the workbook features on (one reload, same URL; plan 2026-12-02 D9).
+  useEffect(() => {
+    if (!wb) setWorkbookSwitch(true);
+  }, [wb]);
   useEffect(() => {
     // Keep the key out of the address bar and the history.
     if (keyText) history.replaceState(null, '', `${location.pathname}${location.search}#/link`);

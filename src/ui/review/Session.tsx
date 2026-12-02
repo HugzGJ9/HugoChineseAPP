@@ -1,7 +1,7 @@
 // Review session: builds the queue, records answers, progress, undo, end screen.
 import { useEffect, useRef, useState } from 'react';
 import type { StatusMark } from '../../lib/types';
-import { getState, recordReview, undoMark, undoReview, useApp } from '../../lib/store';
+import { cardFor, getState, recordReview, undoMark, undoReview, useApp } from '../../lib/store';
 import { ReviewActionsContext } from './GradeBar';
 import { buildQueue, reinsertIndex } from '../../lib/engine/queue';
 import { Icon, LangSwitch, toast } from '../common';
@@ -39,10 +39,10 @@ export function Review() {
     const s = getState();
     const { cards: custom, fresh: customFresh } = parseHash();
     if (custom) {
-      setSession({ queue: custom.filter((c) => s.cards.has(c)), pos: 0, fresh: new Set(customFresh ?? []), done: 0, right: 0, started: Date.now() });
+      setSession({ queue: custom.filter((c) => !!cardFor(c)), pos: 0, fresh: new Set(customFresh ?? []), done: 0, right: 0, started: Date.now() });
       return;
     }
-    const q = buildQueue([...s.cards.values()], s.noteMap, s.events, s.settings, Date.now());
+    const q = buildQueue([...s.cards.values()], s.wordMap, s.events, s.settings, Date.now());
     setSession({ queue: q.cards, pos: 0, fresh: q.fresh, done: 0, right: 0, started: Date.now() });
   }, [ready, session]);
 

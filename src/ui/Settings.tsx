@@ -16,11 +16,16 @@ export function Settings({ sub }: { sub?: string }) {
 }
 
 function SettingsMain() {
-  const { meta, notes } = useAppPick('meta', 'notes');
+  const { meta, notes, wb } = useAppPick('meta', 'notes', 'wb');
   return (
     <div className="main">
       <TopBar title="Settings" />
       <div className="groups">
+        <Section title="Lists" footer="Tap to see the credits.">
+          <Row href="#/settings/advanced?about" icon="words" iconBg="var(--badge-orange)" label="HSK 3.0" detail="Exam syllabus vocabulary, CLEC, 15 Nov 2025 · 11,000 words" />
+        </Section>
+
+        {wb && (
         <Section title="Your workbook" id="words-src">
           {meta ? (
             <Row
@@ -37,6 +42,7 @@ function SettingsMain() {
             <FileImportButton label="Import a file instead" />
           </Cell>
         </Section>
+        )}
 
         <AudioSettings />
 

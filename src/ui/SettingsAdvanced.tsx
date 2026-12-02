@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { updateSettings, useApp, useAppPick, wipeAll } from '../lib/store';
+import { setWorkbookSwitch } from '../lib/features';
 import { clearDevLog, devLogSummary, diagnosticsText, onDevLogChange } from '../lib/devlog';
 import { pref, setPref } from '../lib/db';
 import { lastBackup, requestPersist, restoreBackup, saveBackupFile, storageStatus } from '../lib/backup';
@@ -12,7 +13,11 @@ import './screens.css';
 
 /** `#/settings/advanced`: everything that is not day-to-day (D9 of plan 2026-11-27-word-panel-settings). */
 export function SettingsAdvanced() {
-  const { settings } = useAppPick('settings');
+  const { settings, wb } = useAppPick('settings', 'wb');
+  // `#/settings/advanced?about` (the Lists row in Settings) opens at the credits.
+  useEffect(() => {
+    if (location.hash.includes('?about')) document.getElementById('about')?.scrollIntoView({ block: 'start' });
+  }, []);
   return (
     <div className="main">
       <TopBar title="Advanced" back="#/settings" />
@@ -21,19 +26,19 @@ export function SettingsAdvanced() {
           <Row href="#/today" icon="today" iconBg="var(--badge-red)" label="Today's reviews" />
           <Row href="#/stats" icon="stats" iconBg="var(--badge-blue)" label="Stats" />
           <Row href="#/words" icon="words" iconBg="var(--badge-orange)" label="Words" />
-          <Row href="#/report" icon="doc" iconBg="var(--badge-gray)" label="Import report" />
+          {wb && <Row href="#/report" icon="doc" iconBg="var(--badge-gray)" label="Import report" />}
         </Section>
 
-        <SyncSettings />
+        {wb && <SyncSettings />}
 
-        <DataSettings />
+        <DataSettings wb={wb} />
 
         <Section title="Study" footer="These settings are shared by all your devices.">
           <NumberRow label="New words a day" value={settings.newVocab} min={0} max={100} onChange={(v) => updateSettings({ newVocab: v })} />
-          <NumberRow label="New grammar a day" value={settings.newOther} min={0} max={20} onChange={(v) => updateSettings({ newOther: v })} />
+          {wb && <NumberRow label="New grammar a day" value={settings.newOther} min={0} max={20} onChange={(v) => updateSettings({ newOther: v })} />}
           <NumberRow label="Most reviews a day" value={settings.maxReviews} min={10} max={1000} onChange={(v) => updateSettings({ maxReviews: v })} />
           <NumberRow label="Target retention" unit="%" value={Math.round(settings.retention * 100)} min={70} max={97} onChange={(v) => updateSettings({ retention: v / 100 })} />
-          <NumberRow label="Spread green words over" unit="days" value={settings.spreadDays} min={1} max={365} onChange={(v) => updateSettings({ spreadDays: v })} />
+          {wb && <NumberRow label="Spread green words over" unit="days" value={settings.spreadDays} min={1} max={365} onChange={(v) => updateSettings({ spreadDays: v })} />}
           <SwitchRow label="Recall cards" detail="Meaning → write or type the hanzi" checked={settings.recall} onChange={(v) => updateSettings({ recall: v })} />
           <SwitchRow label="Listening cards" detail="Audio → hanzi or meaning" checked={settings.listen} onChange={(v) => updateSettings({ listen: v })} />
         </Section>
@@ -42,12 +47,14 @@ export function SettingsAdvanced() {
           <PrefSwitch k="acceptBoth" def={true} label="Accept English or French" detail="For typed meanings" />
         </Section>
 
-        <Section title="Troubleshooting">
-          <Cell>
-            <MicrosoftDiagnostics />
-          </Cell>
-        </Section>
-        <AboutSection />
+        {wb && (
+          <Section title="Troubleshooting">
+            <Cell>
+              <MicrosoftDiagnostics />
+            </Cell>
+          </Section>
+        )}
+        <AboutSection wb={wb} />
       </div>
     </div>
   );
@@ -66,7 +73,7 @@ function isIosSafariTab(): boolean {
   return ios && !standalone;
 }
 
-function DataSettings() {
+function DataSettings({ wb }: { wb: boolean }) {
   const events = useApp((s) => s.events);
   const syncOff = useApp((s) => s.sync.state === 'off');
   const input = useRef<HTMLInputElement>(null);
@@ -99,7 +106,7 @@ function DataSettings() {
         {syncOff && isIosSafariTab() && (
           <Cell>
             <p className="notice bad">
-              Safari clears data from websites you haven't opened for 7 days. Add this app to your Home Screen, or turn on sync, so your progress is kept.
+              Safari clears data from websites you haven't opened for 7 days. Add this app to your Home Screen{wb ? ', or turn on sync,' : ''} so your progress is kept.
             </p>
           </Cell>
         )}
@@ -194,6 +201,7 @@ function PrefSwitch({ k, def, label, detail }: { k: string; def: boolean; label:
 }
 
 const SOURCES: { name: string; use: string; licence: string; url: string }[] = [
+  { name: 'HSK 3.0 syllabus (CLEC), extracted by Alvaro Serrano', use: 'HSK word lists', licence: 'MIT', url: 'https://github.com/harukicoder/hsk30' },
   { name: 'CC-CEDICT (MDBG)', use: 'English dictionary', licence: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
   { name: 'CFDICT', use: 'French dictionary', licence: 'CC BY-SA 3.0', url: 'https://creativecommons.org/licenses/by-sa/3.0/' },
   { name: 'Tatoeba', use: 'example sentences', licence: 'CC BY 2.0 FR', url: 'https://creativecommons.org/licenses/by/2.0/fr/' },
@@ -204,7 +212,21 @@ const SOURCES: { name: string; use: string; licence: string; url: string }[] = [
 
 declare const __APP_VERSION__: string;
 
-function AboutSection() {
+/** Seven taps on the version row within 4 s switch the workbook features (D9 of plan 2026-12-02-hsk30-lists). */
+function useVersionGesture(wb: boolean): () => void {
+  const taps = useRef<number[]>([]);
+  return () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 4000), now];
+    if (taps.current.length < 7) return;
+    taps.current = [];
+    const ok = window.confirm(wb ? 'Hide them on this device? Your data stays.' : 'Show the workbook, sync and Microsoft features on this device?');
+    if (ok) setWorkbookSwitch(!wb);
+  };
+}
+
+function AboutSection({ wb }: { wb: boolean }) {
+  const tap = useVersionGesture(wb);
   const [meta, setMeta] = useState<Awaited<ReturnType<typeof lexiconMeta>>>(null);
   useEffect(() => {
     lexiconMeta().then(setMeta, () => setMeta(null));
@@ -215,7 +237,9 @@ function AboutSection() {
         title="About"
         footer="Diagnostics hold the app version, sync state, counts and the last errors on this device, never your words, files or account. Paste them into a chat when something goes wrong."
       >
-        <Row label="Hugo 中文" value={typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'} />
+        <div id="about-version" style={{ display: 'contents' }} onClick={tap}>
+          <Row label="Hugo 中文" value={typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'} />
+        </div>
         <Diagnostics />
       </Section>
       <Section
@@ -223,14 +247,15 @@ function AboutSection() {
         id="about"
         footer={
           <>
-            {meta && !meta.sample && <>Dictionary and examples built on {meta.built}, adapted: filtered and reformatted. </>}
-            
+            HSK vocabulary: 新版HSK考试大纲 (CLEC, Nov 2025), extracted by Alvaro Serrano, MIT licence.{' '}
+            {meta && !meta.sample && <>Dictionary and examples built on {meta.built}, adapted: filtered and reformatted.</>}
           </>
         }
       >
         {SOURCES.map((s) => (
           <Row key={s.name} href={s.url} external label={s.name} detail={`${s.use[0].toUpperCase()}${s.use.slice(1)} · ${s.licence}`} />
         ))}
+        <Row href={`${import.meta.env.BASE_URL}hsk/v1/LICENSE.txt`} external label="HSK list licence" detail="MIT licence text" />
       </Section>
     </>
   );

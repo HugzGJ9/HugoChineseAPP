@@ -1,7 +1,7 @@
 // One card: front, Type / Write / Reveal answers, verdict, back and grade bar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CardType, Grade, Note } from '../../lib/types';
-import { meaning, useApp } from '../../lib/store';
+import { cardFor, meaning, useApp } from '../../lib/store';
 import { noteOfCard } from '../../lib/engine/schedule';
 import { checkHanzi, checkMeaning, checkPinyin, gradeFor, gradeWriting, type Check } from '../../lib/engine/grade';
 import { pref, setPref } from '../../lib/db';
@@ -37,8 +37,8 @@ const MODE_LABEL: Record<Mode, string> = {
 };
 
 export function CardView({ cardId, fresh, onGraded }: { cardId: string; fresh: boolean; onGraded: (g: Grade, mode: string, ms: number) => void }) {
-  const card = useApp((s) => s.cards.get(cardId));
-  const note = useApp((s) => s.noteMap.get(noteOfCard(cardId)));
+  const card = useApp((s) => s.cards.get(cardId) ?? cardFor(cardId));
+  const note = useApp((s) => s.wordMap.get(noteOfCard(cardId)));
   const lang = useApp((s) => s.lang);
   const retention = useApp((s) => s.settings.retention);
   const start = useRef(Date.now());

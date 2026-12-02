@@ -10,19 +10,21 @@ import { allowFolder } from '../lib/folder';
 
 export function Today() {
   const now = useNow();
-  const { notes, cards, noteMap, events, settings, sync } = useAppPick('notes', 'cards', 'noteMap', 'events', 'settings', 'sync');
+  const { wb, notes, words, cards, wordMap, events, settings, sync } = useAppPick('wb', 'notes', 'words', 'cards', 'wordMap', 'events', 'settings', 'sync');
+  const noteMap = wordMap;
   const q = useMemo(() => buildQueue([...cards.values()], noteMap, events, settings, now), [cards, noteMap, events, settings, now]);
   const days = useMemo(() => streak(events, now), [events, now]);
 
   // Only needed once today's queue is empty.
-  const caughtUp = notes.length > 0 && q.cards.length === 0;
+  const caughtUp = words.length > 0 && q.cards.length === 0;
   const more = useMemo(
     () => (caughtUp ? moreNew([...cards.values()], noteMap, events, settings, now, 5) : []),
     [caughtUp, cards, noteMap, events, settings, now],
   );
   const ahead = useMemo(() => (caughtUp ? reviewAhead([...cards.values()], noteMap, now, 20) : []), [caughtUp, cards, noteMap, now]);
 
-  if (!notes.length) {
+  // The "set up your sources" gate is for the workbook app only; public users always have the HSK words.
+  if (wb && !notes.length) {
     return (
       <div className="main">
         <TopBar title="Hugo 中文" />
@@ -65,7 +67,11 @@ export function Today() {
             </a>
           ) : (
             <>
-              <p className="notice ok">All caught up for today.</p>
+              {!wb && cards.size === 0 ? (
+                <p className="notice">Nothing to review. Words you send to reviews from Cards or Sheets come back here.</p>
+              ) : (
+                <p className="notice ok">All caught up for today.</p>
+              )}
               {(more.length > 0 || ahead.length > 0) && (
                 <div className="stack" style={{ gap: 8 }}>
                   {more.length > 0 && (
@@ -101,8 +107,9 @@ export function Today() {
 /** The two "no words yet" screens: waiting for sync, or choosing how to get the words. */
 export function NoWords() {
   const notes = useApp((s) => s.notes);
+  const wb = useApp((s) => s.wb);
   const sync = useApp((s) => s.sync);
-  if (notes.length) return null;
+  if (!wb || notes.length) return null;
   if (sync.state === 'running') return <p className="notice">Getting your words from sync…</p>;
   return (
     <div className="stack-l">

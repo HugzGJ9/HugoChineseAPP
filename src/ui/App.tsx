@@ -116,7 +116,7 @@ syncMotionClass();
 
 const TABS = [
   { id: 'sheets', label: 'Sheets', icon: 'sheets' },
-  { id: 'grammar', label: 'Grammar', icon: 'grammar' },
+  { id: 'grammar', label: 'Grammar', icon: 'grammar', wb: true },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 const TITLES: Record<string, string> = { sheets: 'Sheets', settings: 'Settings', today: 'Today', words: 'Words', grammar: 'Grammar', stats: 'Stats', report: 'Import report', link: 'Link', review: 'Review', cards: 'Cards' };
@@ -145,6 +145,7 @@ function UpdateBanner() {
 
 export function App() {
   const ready = useApp((s) => s.ready);
+  const wb = useApp((s) => s.wb);
   const [page, ...rest] = useRoute();
   const screen = screenOf(page);
   useKeyboardInset();
@@ -152,6 +153,11 @@ export function App() {
   useEffect(() => {
     if (page === 'quick') location.replace('#/sheets');
   }, [page]);
+  // Without the workbook switch (public app) there is no Grammar and no import report.
+  const hidden = ready && !wb && (page === 'grammar' || page === 'report');
+  useEffect(() => {
+    if (hidden) location.replace('#/sheets');
+  }, [hidden]);
   const inReview = screen === 'review' || screen === 'cards';
   useEffect(() => {
     document.title = screen === 'sheets' ? 'Hugo 中文' : `${TITLES[screen] ?? 'Hugo 中文'} · Hugo 中文`;
@@ -172,7 +178,7 @@ export function App() {
   }, [ready]);
   // Tab screens visited so far, and the route each one last showed (a hidden Grammar keeps its open point).
   const visited = useRef(new Map<Kept, string[]>());
-  if (ready && isKept(screen)) visited.current.set(screen, rest);
+  if (ready && isKept(screen) && !(hidden && screen === 'grammar')) visited.current.set(screen, rest);
 
   const nav = !inReview && (
     <nav className="nav" aria-label="Main">
@@ -180,7 +186,7 @@ export function App() {
         <img src="icons/icon-192.png" alt="" width="32" height="32" />
         Hugo 中文
       </div>
-      {TABS.map((t) => {
+      {TABS.filter((t) => wb || !t.wb).map((t) => {
         const on = screen === t.id || (t.id === 'settings' && UNDER_SETTINGS.includes(screen));
         return (
           <a key={t.id} href={`#/${t.id}`} aria-current={on ? 'page' : undefined}>
@@ -238,7 +244,7 @@ export function App() {
       view = <Stats />;
       break;
     case 'report':
-      view = <Report />;
+      view = hidden ? null : <Report />;
       break;
     case 'link':
       view = <LinkPage keyText={rest.join('/')} />;
