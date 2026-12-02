@@ -51,6 +51,12 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
+          name: hsk-report
+          path: hsk-report
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
           name: dist
           path: dist
           retention-days: 1
@@ -143,6 +149,12 @@ jobs:
         env:
           HUGO_URL: http://localhost:4175/HugoChineseAPP/
           HUGO_XLSX: ${{ runner.temp }}/sample.xlsx
+          E2E_OUT: ${{ runner.temp }}/e2e-out
+
+      - name: HSK lists check
+        run: python e2e/hsk.py
+        env:
+          HUGO_URL: http://localhost:4175/HugoChineseAPP/
           E2E_OUT: ${{ runner.temp }}/e2e-out
 
       # Report only: budgets are not enforced (PERF_STRICT unset). Fails only on a broken flow.

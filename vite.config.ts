@@ -21,7 +21,7 @@ export default defineConfig({
       manifest: {
         name: 'Hugo 中文',
         short_name: 'Hugo 中文',
-        description: 'Chinese vocabulary and grammar from your own Excel file',
+        description: 'HSK 3.0 vocabulary lists (2025 syllabus) with statuses, cards and an offline dictionary',
         lang: 'en',
         start_url: BASE,
         scope: BASE,

@@ -53,8 +53,12 @@ Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`
 
 ## Credits
 
+The HSK lists are built by `scripts/build-hsk.mjs` from `data/hsk`. The workbook features sit behind a device switch.
+
 - Stroke data: [Hanzi Writer](https://github.com/chanind/hanzi-writer) and hanzi-writer-data, derived from
   Make Me a Hanzi (Arphic Public License).
 - Scheduling: [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Pinyin: [pinyin-pro](https://github.com/zh-lx/pinyin-pro).
 - French meanings: [CFDICT](https://chine.in/mandarin/dictionnaire/CFDICT/) by Chine Informations (CC BY-SA 3.0).
+- HSK vocabulary lists: 新版HSK考试大纲 (CLEC, Nov 2025), extracted by Alvaro Serrano,
+  github.com/harukicoder/hsk30 @90c82a2, MIT licence.
 - QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).

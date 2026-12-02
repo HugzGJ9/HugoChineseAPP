@@ -1,4 +1,4 @@
-# Tries the dictionary and example-sentence downloads (CFDICT, CC-CEDICT, Tatoeba) without deploying anything.
+# Tries the HSK list build and the dictionary and example-sentence downloads (CFDICT, CC-CEDICT, Tatoeba) without deploying anything.
 # Run it by hand, or push a branch that touches scripts/. Never runs on main (deploy.yml builds the data there).
 name: Lexicon data check
 
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: ['scripts/**', '.github/workflows/data.yml']
+    paths: ['scripts/**', 'data/**', '.github/workflows/data.yml']
 
 permissions:
   contents: read
@@ -30,6 +30,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           { node scripts/build-cfdict.mjs && node scripts/build-lexicon.mjs; } 2>&1 | tee "$RUNNER_TEMP/out/stats.log"
           exit "${PIPESTATUS[0]}"
+      - name: Build the HSK lists
+        run: |
+          { node scripts/build-defs.mjs && node scripts/build-hsk.mjs && node scripts/hsk/syllabus-harukicoder.mjs --check; } 2>&1 | tee "$RUNNER_TEMP/out/hsk.log"
+          exit "${PIPESTATUS[0]}"
       - name: Sizes
         run: |
           {
@@ -39,6 +43,12 @@ jobs:
             echo "--- index.json"; cat public/dict/w/index.json
             echo "--- c/index.json"; cat public/dict/c/index.json
           } 2>&1 | tee -a "$RUNNER_TEMP/out/stats.log"
+          {
+            echo "--- hsk sizes"; du -sb public/hsk/v1
+            echo "--- hsk gzip total"; tar -cz -C public/hsk v1 | wc -c
+          } 2>&1 | tee -a "$RUNNER_TEMP/out/hsk.log"
+          mkdir -p "$RUNNER_TEMP/out/hsk-report" && cp hsk-report/* "$RUNNER_TEMP/out/hsk-report/"
+          cp public/hsk/v1/index.json "$RUNNER_TEMP/out/hsk-index.json"
           cp public/dict/w/index.json public/dict/w/SOURCES.txt "$RUNNER_TEMP/out/"
           cp "$(ls public/dict/w/*.json | grep -v index | head -1)" "$RUNNER_TEMP/out/"
           mkdir -p "$RUNNER_TEMP/out/c" && cp public/dict/c/index.json public/dict/c/SOURCES.txt "$RUNNER_TEMP/out/c/"
