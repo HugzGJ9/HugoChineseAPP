@@ -2,7 +2,7 @@
 // and a status per row that Hugo sets himself (menu, or Paint mode for one tap per row).
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Note, WordStatus } from '../lib/types';
-import { clearExcelChanges, setLang, setNoteStatus, setWrong, undoMark, useApp, useAppPick } from '../lib/store';
+import { clearExcelChanges, reloadHsk, setLang, setNoteStatus, setWrong, undoMark, useApp, useAppPick } from '../lib/store';
 import { pref, setPref } from '../lib/db';
 import { cardId } from '../lib/engine/schedule';
 import { buildQueue } from '../lib/engine/queue';
@@ -10,7 +10,8 @@ import { normMeaning } from '../lib/engine/grade';
 import { checkListAnswer } from '../lib/answer';
 import { allRows, cardsHref, filterRows, LIST_FILTERS, readListFilter, recentByNote, type ListFilter } from '../lib/quick';
 import { wrongNotes } from '../lib/wrong';
-import { sheetRows, STATUS_LABEL, STATUS_MARK, WORD_STATUSES, type SheetRow } from '../lib/status';
+import { bookRows, tabLabel } from '../lib/hsk/book';
+import { STATUS_LABEL, STATUS_MARK, WORD_STATUSES, type SheetRow } from '../lib/status';
 import { formatDate, Icon, LangSwitch, Pinyin, Segmented, toast, TopBar, useNow } from './common';
 import { WriteLine } from './Microsoft';
 import { HomeNotices, NoWords } from './Today';
@@ -33,7 +34,6 @@ const pageSize = () => (motionOn() ? PAGE_MOTION : PAGE_OLD);
 // of GROW_STEP, so a tab switch paints in one short frame instead of a 300–500 ms freeze on the iPhone.
 const FIRST_ROWS = 30;
 const GROW_STEP = 60;
-const HIDDEN_SHEETS = /^exam$/i;
 
 function matcher(q: string): ((n: Note) => boolean) | null {
   const query = q.trim().toLowerCase();
@@ -206,7 +206,9 @@ function AnswerField({ row, init, onCommit }: { row: SheetRow; init?: Answer; on
 }
 
 export function Sheets() {
-  const { notes, cards, events, settings, noteMap, marks, meta, lang } = useAppPick('notes', 'cards', 'events', 'settings', 'noteMap', 'marks', 'meta', 'lang');
+  const { notes, words, cards, events, settings, wordMap, marks, meta, lang, wb, hsk, hskState, hskPending, hskError } = useAppPick(
+    'notes', 'words', 'cards', 'events', 'settings', 'wordMap', 'marks', 'meta', 'lang', 'wb', 'hsk', 'hskState', 'hskPending', 'hskError',
+  );
   const now = useNow(300000);
   const { shown, preset, listen, setShown, toggle } = useQmShown('sh');
   const [tab, setTab] = useState<string>(() => pref('sh.tab', ''));
@@ -242,18 +244,17 @@ export function Sheets() {
   const tabBox = useRef<HTMLDivElement>(null);
   const stuck = useStuck(head, bar);
 
-  const bySheet = useMemo(() => sheetRows(notes, marks, meta?.colourSince), [notes, marks, meta]);
-  const sheetTabs = useMemo(() => {
-    const names = (meta?.report.map((r) => r.name) ?? []).filter((n) => bySheet.has(n));
-    for (const n of bySheet.keys()) if (!names.includes(n)) names.push(n);
-    return names.filter((n) => !HIDDEN_SHEETS.test(n));
-  }, [meta, bySheet]);
+  const bySheet = useMemo(() => bookRows({ book: hsk, wb, notes, marks, meta, wordMap }), [hsk, wb, notes, marks, meta, wordMap]);
+  const sheetTabs = useMemo(() => [...bySheet.keys()], [bySheet]);
   const tabs = useMemo(() => (sheetTabs.length ? [ALL_TAB, ...sheetTabs] : []), [sheetTabs]);
-  const current = tabs.includes(tab) ? tab : tabs[0] ?? '';
+  // No saved tab: All with a workbook, else the first HSK level (plan D10).
+  const fallback = wb && notes.length ? ALL_TAB : sheetTabs[0] ?? '';
+  const current = tabs.includes(tab) ? tab : tabs.includes(fallback) ? fallback : tabs[0] ?? '';
   const isAll = current === ALL_TAB;
-  const tabName = isAll ? 'All' : current;
-  const allWords = useMemo(() => allRows(new Map(sheetTabs.map((n) => [n, bySheet.get(n) ?? []] as const))), [sheetTabs, bySheet]);
+  const tabName = isAll ? 'All' : tabLabel(current);
+  const allWords = useMemo(() => allRows(bySheet), [bySheet]);
   const all = useMemo(() => (isAll ? allWords : [...(bySheet.get(current) ?? [])].sort((a, b) => a.ref.row - b.ref.row)), [isAll, allWords, bySheet, current]);
+  const loadingTab = (!tabs.length && hskState !== 'error' && !(wb && notes.length)) || !isAll && hskPending.length > 0 && all.length === 0 && hskPending.some((l) => current === `hsk:${l}`);
   const wrong = useMemo(() => wrongNotes(marks), [marks]);
   const recent = useMemo(() => recentByNote(events, now), [events, now]);
   const hidePinyin = all.length > 0 && all.every((r) => !r.note.pinyin);
@@ -272,10 +273,10 @@ export function Sheets() {
   }, [match, sheetTabs, current, bySheet]);
 
   const due = useMemo(() => {
-    if (!notes.length) return 0;
-    const c = buildQueue([...cards.values()], noteMap, events, settings, now).counts;
+    if (!words.length) return 0;
+    const c = buildQueue([...cards.values()], wordMap, events, settings, now).counts;
     return c.due + c.learning;
-  }, [notes.length, cards, noteMap, events, settings, now]);
+  }, [words.length, cards, wordMap, events, settings, now]);
 
   // Keep the selected sheet tab in view inside the scrolling tab strip (without scrolling the page).
   useEffect(() => {
@@ -398,21 +399,13 @@ export function Sheets() {
     [apply, dialogOpen, cardsLink],
   );
 
-  if (!notes.length) {
-    return (
-      <div className="main">
-        <TopBar title="Hugo 中文" />
-        <NoWords />
-      </div>
-    );
-  }
-
   const menuRow = menu ? all.find((r) => r.key === menu) : undefined;
   const panelRow = panel ? all.find((r) => r.key === panel) : undefined;
-  const reviewIds = [...new Set(list.map((r) => r.note))]
-    .slice(0, 100)
-    .map((n) => cardId(n.id, n.kind === 'vocab' ? 'recog' : n.kind))
-    .filter((id) => cards.has(id));
+  const reviewIds = [...new Set(list.map((r) => r.note))].slice(0, 100).map((n) => cardId(n.id, n.kind === 'vocab' ? 'recog' : n.kind));
+  const fresh = reviewIds.filter((id) => !cards.has(id));
+  const reviewHref = reviewIds.length ? `#/review?cards=${reviewIds.map(encodeURIComponent).join(',')}${fresh.length ? `&fresh=${fresh.map(encodeURIComponent).join(',')}` : ''}` : null;
+  // The workbook row of a word opened from an HSK tab (its status footer).
+  const wbRow = menuRow?.hsk && menuRow.note.refs[0] ? (bySheet.get(menuRow.note.refs[0].sheet) ?? []).find((r) => r.note.id === menuRow.note.id) : undefined;
 
   return (
     <div className={`main wide sheets${stuck ? ' stuck' : ''}`}>
@@ -430,13 +423,22 @@ export function Sheets() {
         <ExcelChangesNotice />
         <HomeNotices />
         <WriteLine />
+        {wb && !notes.length && <NoWords />}
+        {hskState === 'error' && (
+          <div className="notice row wrap hs-hsk-error" role="alert">
+            <span className="grow">The HSK lists couldn't load.{hskError ? ` ${hskError}` : ''}</span>
+            <button type="button" className="btn small" onClick={() => void reloadHsk()}>
+              Retry
+            </button>
+          </div>
+        )}
       </div>
       <div className="hs-head" ref={head}>
         {tabs.length > 0 && (
           <div className="hs-tabs" role="tablist" aria-label="Sheets" ref={tabBox}>
             {tabs.map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={t === current} className="hs-tab" onClick={() => pickTab(t)}>
-                {t === ALL_TAB ? 'All' : t} <span className="hs-tab-n">{t === ALL_TAB ? allWords.length : bySheet.get(t)?.length ?? 0}</span>
+              <button key={t} type="button" role="tab" aria-selected={t === current} className="hs-tab" data-tab={t === ALL_TAB ? 'all' : t} onClick={() => pickTab(t)}>
+                {t === ALL_TAB ? 'All' : tabLabel(t)} <span className="hs-tab-n">{t === ALL_TAB ? allWords.length : bySheet.get(t)?.length ?? 0}</span>
               </button>
             ))}
           </div>
@@ -525,12 +527,17 @@ export function Sheets() {
         <div className="hs-elsewhere" aria-label="Also found in other sheets">
           {elsewhere.map((x) => (
             <button key={x.t} type="button" className="chip" onClick={() => pickTab(x.t)}>
-              Also in {x.t} <span className="hs-count">{x.n}</span>
+              Also in {tabLabel(x.t)} <span className="hs-count">{x.n}</span>
             </button>
           ))}
         </div>
       )}
-      {list.length === 0 ? (
+      {loadingTab ? (
+        <div className="hs-empty" role="status">
+          <Icon name="sheets" />
+          <p>Loading {tabName}…</p>
+        </div>
+      ) : list.length === 0 ? (
         <div className="hs-empty">
           <Icon name={all.length === 0 ? 'sheets' : 'search'} />
           <p>{all.length === 0 ? 'No rows on this sheet.' : filter === 'wrong' && !match ? 'Nothing marked Wrong.' : 'No rows match.'}</p>
@@ -542,10 +549,11 @@ export function Sheets() {
           listen={listen}
           hidePinyin={hidePinyin}
           rowClass={(r) => `st-${r.status}`}
-          rowSig={(r) => `${r.status}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}`}
+          rowSig={(r) => `${r.status}|${r.hsk?.also?.join(',') ?? ''}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}`}
           lead={(r) => <span className="hs-id">{r.ref.id ?? r.ref.row}</span>}
           trail={(r) => (
             <>
+              {r.hsk?.also?.length ? <span className="hs-also">also {r.hsk.also.map((l) => tabLabel(`hsk:${l}`)).join(', ')}</span> : null}
               {wrong.has(r.note.id) && (
                 <button
                   type="button"
@@ -590,6 +598,7 @@ export function Sheets() {
       {menuRow && (
         <StatusMenu
           row={menuRow}
+          wbRow={wbRow}
           onPick={(s) => {
             void apply(menuRow, s);
             setMenu(null);
@@ -627,7 +636,7 @@ export function Sheets() {
       {dlg === 'more' && (
         <MoreMenu
           paint={!!paint}
-          reviewHref={reviewIds.length > 0 ? `#/review?cards=${reviewIds.map(encodeURIComponent).join(',')}` : null}
+          reviewHref={reviewHref}
           reviewCount={reviewIds.length}
           due={due}
           preset={preset}
@@ -673,7 +682,7 @@ export function Sheets() {
 }
 
 /** Four-choice menu for one row, as a bottom sheet on phones and a centred card on wide screens. */
-function StatusMenu({ row, onPick, onClose }: { row: SheetRow; onPick: (s: WordStatus) => void; onClose: () => void }) {
+function StatusMenu({ row, wbRow, onPick, onClose }: { row: SheetRow; wbRow?: SheetRow; onPick: (s: WordStatus) => void; onClose: () => void }) {
   const onKeyDown = (e: React.KeyboardEvent) => {
     const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
     const i = items.indexOf(document.activeElement as HTMLElement);
@@ -705,10 +714,23 @@ function StatusMenu({ row, onPick, onClose }: { row: SheetRow; onPick: (s: WordS
               </button>
             ))}
           </div>
-          <p className="hs-pop-foot">
-            Excel colour: {STATUS_LABEL[row.excel]}.{' '}
-            {own ? `You set ${STATUS_LABEL[row.status]} on ${formatDate(row.mark!.t)}.` : 'Following the Excel colour.'}
-          </p>
+          {row.hsk && !row.note.refs[0] && !row.mark ? null : row.hsk ? (
+            <p className="hs-pop-foot">
+              {wbRow || row.note.refs[0] ? (
+                <>
+                  In your workbook: {row.note.refs[0]?.sheet} row {row.note.refs[0]?.row}.{' '}
+                  {wbRow ? `Excel colour: ${STATUS_LABEL[wbRow.excel]}. ${wbRow.mark && wbRow.mark.t > wbRow.since ? `You set ${STATUS_LABEL[row.status]} on ${formatDate(wbRow.mark.t)}.` : 'Following the Excel colour.'}` : ''}
+                </>
+              ) : row.mark ? (
+                `You set ${STATUS_LABEL[row.status]} on ${formatDate(row.mark.t)}.`
+              ) : null}
+            </p>
+          ) : (
+            <p className="hs-pop-foot">
+              Excel colour: {STATUS_LABEL[row.excel]}.{' '}
+              {own ? `You set ${STATUS_LABEL[row.status]} on ${formatDate(row.mark!.t)}.` : 'Following the Excel colour.'}
+            </p>
+          )}
         </div>
         <button type="button" className="btn block" onClick={onClose}>
           Cancel

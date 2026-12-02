@@ -228,3 +228,8 @@
     .sheets .ql-row.x .ql-answer { width: 160px; padding-right: 8px; }
   }
 }
+
+/* HSK rows: "also HSK 5" (wide screens only) and the load error notice. */
+.hs-also { display: none; margin-right: 6px; font-size: var(--fs-caption); color: var(--label-3); white-space: nowrap; }
+@media (min-width: 860px) { .hs-also { display: inline; } }
+.hs-hsk-error .btn { min-height: 44px; }

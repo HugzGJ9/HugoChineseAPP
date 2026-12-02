@@ -12,7 +12,8 @@ import { meaning, recordReview, setLang, setWrong, useAppPick } from '../../lib/
 import { pref, setPref } from '../../lib/db';
 import { speak } from '../../lib/speech';
 import { cardId } from '../../lib/engine/schedule';
-import { sheetRows, STATUS_LABEL } from '../../lib/status';
+import { STATUS_LABEL } from '../../lib/status';
+import { bookRows, tabLabel } from '../../lib/hsk/book';
 import { fnv1a } from '../../lib/import/build';
 import { HAN } from '../../lib/pinyin';
 import { wrongNotes } from '../../lib/wrong';
@@ -56,7 +57,7 @@ interface Deck {
 }
 
 export function CardsPage() {
-  const { notes, events, lang, marks, meta } = useAppPick('notes', 'events', 'lang', 'marks', 'meta');
+  const { notes, wordMap, events, lang, marks, meta, wb, hsk } = useAppPick('notes', 'wordMap', 'events', 'lang', 'marks', 'meta', 'wb', 'hsk');
   const [q] = useState(() => readCardsQuery(location.hash));
   const [deck] = useState<Deck>(() => {
     const given = q.sheet !== undefined || q.status !== undefined || q.at !== undefined;
@@ -80,9 +81,9 @@ export function CardsPage() {
     setPref('cards.deck', deck);
   }, [deck]);
 
-  const byId = useMemo(() => new Map(notes.map((n) => [n.id, n] as const)), [notes]);
+  const byId = wordMap;
   const wrong = useMemo(() => wrongNotes(marks), [marks]);
-  const bySheet = useMemo(() => sheetRows(notes, marks, meta?.colourSince), [notes, marks, meta]);
+  const bySheet = useMemo(() => bookRows({ book: hsk, wb, notes, marks, meta, wordMap }), [hsk, wb, notes, marks, meta, wordMap]);
   const sheet = bySheet.has(deck.sheet) ? deck.sheet : '';
   const list = useMemo(() => {
     const rows = sheet ? bySheet.get(sheet) ?? [] : allRows(bySheet);
@@ -92,7 +93,7 @@ export function CardsPage() {
     return seed ? [...out].sort((a, b) => (fnv1a(seed + a.id) < fnv1a(seed + b.id) ? -1 : 1)) : out;
   }, [bySheet, sheet, deck.status, wrong, events, seed]);
 
-  const caption = `${sheet || 'All'} · ${FILTER_LABEL(deck.status)}`;
+  const caption = `${sheet ? tabLabel(sheet) : 'All'} · ${FILTER_LABEL(deck.status)}`;
 
   return (
     <Round

@@ -1,7 +1,10 @@
 // Everything about one word, offline: his meaning, dictionary senses, characters, similar words and real example sentences.
 import { useEffect, useMemo, useState } from 'react';
 import type { Note } from '../../lib/types';
+import type { HskRef } from '../../lib/hsk/types';
 import { useApp, type Lang } from '../../lib/store';
+import { posLabel } from '../../lib/hsk/pos';
+import { levelLabel } from '../../lib/hsk/load';
 import { formatSense, lookupWord, type ExampleSentence, type Lookup, type WordInfo } from '../../lib/lexicon';
 import { patternChars } from '../../lib/grammar/list';
 import { Icon, Meaning, Pinyin } from '../common';
@@ -35,6 +38,8 @@ export function ExplainView({ note, inline = false, mine = true, reading }: { no
 
 function ExplainBody({ note, inline, mine, reading }: { note: Note; inline: boolean; mine: boolean; reading?: string }) {
   const lang = useApp((s) => s.lang);
+  const hskRefs = useApp((s) => s.hsk?.byNote.get(note.id));
+  const hskOnly = !!hskRefs?.length && !note.refs.length;
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const altsKey = note.alts.join('|');
   // The panel's own word(s) are bold in every line; a grammar note marks its fixed characters instead.
@@ -62,10 +67,11 @@ function ExplainBody({ note, inline, mine, reading }: { note: Note; inline: bool
         </div>
       )}
       {mine && (
-        <section className="wx-sec" aria-label="Your list">
-          <h3 className="wx-h">Your list</h3>
+        <section className="wx-sec" aria-label={hskOnly ? 'HSK list' : 'Your list'}>
+          <h3 className="wx-h">{hskOnly ? 'HSK list' : 'Your list'}</h3>
           <div className="wx-card wx-pad wx-mine">
-            <Meaning note={note} />
+            {hskOnly ? null : <Meaning note={note} />}
+            {hskRefs?.length ? <HskLine note={note} refs={hskRefs} lang={lang} /> : null}
           </div>
         </section>
       )}
@@ -230,5 +236,30 @@ function ExamplesSection({ lookup, lang, head, pattern }: { lookup: Lookup | nul
         })}
       </ul>
     </section>
+  );
+}
+
+/** "HSK 4 · also HSK 5 · verb, (noun)" and the syllabus pinyin when it differs from the one in his list. */
+function HskLine({ note, refs, lang }: { note: Note; refs: HskRef[]; lang: Lang }) {
+  const first = refs[0];
+  const own = !note.refs.length;
+  const also = [...new Set(refs.flatMap((r) => [r.level, ...(r.also ?? [])]))].filter((l) => l !== first.level);
+  const pos = refs.find((r) => r.pos)?.pos;
+  const parts = [levelLabel(first.level), ...(also.length ? [`also ${also.map(levelLabel).join(', ')}`] : []), ...(pos ? [posLabel(pos, lang)] : [])];
+  const reading = refs.find((r) => r.p && r.p !== note.pinyin)?.p;
+  return (
+    <div className={`wp-hsk${own ? ' only' : ''}`}>
+      <span>{parts.join(' · ')}</span>
+      {reading && (
+        <span className="wp-hsk-p">
+          {' · '}HSK reading <Pinyin text={reading} />
+        </span>
+      )}
+      {own && (
+        <div className="wp-hsk-m">
+          <Meaning note={note} />
+        </div>
+      )}
+    </div>
   );
 }
