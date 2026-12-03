@@ -153,6 +153,44 @@ describe('rows', () => {
   });
 });
 
+describe('rows after a marks change (only statuses are mapped)', () => {
+  it('same inputs: the same Map; new marks: unchanged rows and tabs are reused, the result equals a fresh build', () => {
+    const { book, notes, meta, wordMap, rows, view } = setup(true);
+    const args = { book, wb: true, notes, meta, wordMap };
+    expect(bookRows({ ...args, marks: view })).toBe(rows);
+    // A status on an HSK 5 word (谁) and on his linked word 只 (HSK 3 row and his Vocab row).
+    const marks = [mark('v:谁|shei', 'st:studying', T + 1), mark('v:只|zhi', 'st:notknown', T + 2)];
+    const next = bookRows({ ...args, marks });
+    // A fresh build (other word map identity, so nothing is reused) gives the same rows.
+    expect(next).toEqual(bookRows({ ...args, marks, wordMap: new Map(wordMap) }));
+    expect(next.get('hsk:5')![0]).toMatchObject({ status: 'studying', mark: marks[0] });
+    expect(next.get('hsk:3')![0]).toMatchObject({ status: 'notknown', note: notes[0] });
+    expect(next.get('Vocab')!.find((r) => r.note === notes[0])!.status).toBe('notknown');
+    // Tabs without a change are the same arrays; in a changed tab, the other rows are the same objects.
+    for (const t of ['hsk:1', 'hsk:2', 'hsk:4', 'hsk:6', 'hsk:7-9']) expect(next.get(t)).toBe(rows.get(t));
+    expect(next.get('hsk:5')).not.toBe(rows.get('hsk:5'));
+  });
+
+  it('a mark that does not change the status (an older one) keeps the rows; a newer one replaces only that row', () => {
+    const d = hskFixture();
+    const book = buildBook(d, [], {})!;
+    const wordMap = new Map(book.notes.map((n) => [n.id, n]));
+    const args = { book, wb: false, notes: [] as Note[], meta: null, wordMap };
+    const m1 = mark('v:爱|ai', 'st:mastered', T + 10);
+    const a = bookRows({ ...args, marks: [m1] });
+    const b = bookRows({ ...args, marks: [m1, mark('v:爱|ai', 'st:studying', T + 5)] });
+    expect(b.get('hsk:1')).toBe(a.get('hsk:1'));
+    const m3 = mark('v:爱|ai', 'st:studying', T + 20);
+    const c = bookRows({ ...args, marks: [m1, m3] });
+    expect(c.get('hsk:1')![0]).toMatchObject({ status: 'studying', mark: m3 });
+    expect(c.get('hsk:1')!.slice(1)).toEqual(a.get('hsk:1')!.slice(1));
+    c.get('hsk:1')!.slice(1).forEach((r, i) => expect(r).toBe(a.get('hsk:1')![i + 1]));
+    // The status goes back to new when the mark is gone.
+    expect(bookRows({ ...args, marks: [] }).get('hsk:1')![0]).toMatchObject({ status: 'new' });
+    expect(bookRows({ ...args, marks: [] }).get('hsk:1')![0].mark).toBeUndefined();
+  });
+});
+
 describe('words', () => {
   it('composeWords: workbook notes first when on, then unlinked HSK words', () => {
     const { notes, book, words } = setup(true);

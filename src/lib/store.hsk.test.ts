@@ -6,6 +6,7 @@ import type { Note, StatusMark, VocabFile } from './types';
 import { deriveCards } from './engine/schedule';
 import { buildQueue } from './engine/queue';
 import { hskFixture } from './hsk/fixture';
+import { studyNotes } from './hsk/book';
 import type { HskData } from './hsk/load';
 
 class MemStorage implements Storage {
@@ -238,5 +239,81 @@ describe('workbook mode (switch on)', () => {
     expect(s.events[0].card).toBe('v:只|zhi#recog');
     expect(s.cards.get('v:只|zhi#recog')).toMatchObject({ reps: 1 });
     expect(s.cards.has('v:只|zhi~3#recog')).toBe(false);
+  });
+});
+
+describe('HSK 7–9 merged after ready', () => {
+  const mine = () => [note('学习', 'xue2 xi2', 2), note('只', 'zhi3', 3), note('词', 'ci2', 4)];
+
+  /** Like device(), but returns as soon as init does (HSK 7–9 still merging). */
+  async function start(idb: IDBFactory) {
+    vi.resetModules();
+    Dexie.dependencies.indexedDB = idb;
+    Dexie.dependencies.IDBKeyRange = IDBKeyRange;
+    const load = await import('./hsk/load');
+    load.setHskDataForTests(hskFixture());
+    const store = await import('./store');
+    await store.init();
+    return { store };
+  }
+
+  type S = ReturnType<Awaited<ReturnType<typeof start>>['store']['getState']>;
+  /** The cards a full derivation gives: workbook notes plus words with a review or engine mark, in word order. */
+  const full = (s: S) => {
+    const scope = studyNotes(s.words, new Set(s.wb ? s.notes.map((n) => n.id) : []), s.events, s.marks);
+    const es = { retention: s.settings.retention, spreadDays: s.settings.spreadDays, recall: s.settings.recall, listen: s.settings.listen };
+    return deriveCards(scope, s.events, s.meta?.seeds ?? {}, es, s.marks);
+  };
+
+  it('no HSK 7–9 word studied: the views and cards stay the same objects', async () => {
+    const a = await device();
+    await a.store.setVocab(vocab(mine()));
+    await a.store.recordReview('v:学习|xuexi#recog', 3, 'reveal', 1000, T0);
+    await a.store.setNoteStatus('v:谁|shei', 'st:studying', T0 + 1);
+    const { store } = await start(a.idb);
+    const s0 = store.getState();
+    expect(s0.hskPending).toEqual(['7-9']);
+    expect(s0.wordMap.has('v:爱戴|aidai')).toBe(false);
+    await store.whenHskLoaded();
+    const s1 = store.getState();
+    expect(s1.hskPending).toEqual([]);
+    expect(s1.wordMap.has('v:爱戴|aidai')).toBe(true);
+    expect(s1.cards).toBe(s0.cards);
+    expect(s1.events).toBe(s0.events);
+    expect(s1.marks).toBe(s0.marks);
+    expect([...s1.cards.values()]).toEqual(full(s1));
+  });
+
+  it('a reviewed HSK 7–9 word gets its cards at the merge, as a full derivation gives them', async () => {
+    const a = await device();
+    await a.store.setVocab(vocab(mine()));
+    await a.store.recordReview('v:学习|xuexi#recog', 3, 'reveal', 1000, T0);
+    await a.store.recordReview('v:爱戴|aidai#recog', 2, 'reveal', 1000, T0 + 1000);
+    await a.store.setNoteStatus('v:熟悉|shuxi', 'known', T0 + 2000);
+    const { store } = await start(a.idb);
+    const s0 = store.getState();
+    expect(s0.cards.has('v:爱戴|aidai#recog')).toBe(false);
+    await store.whenHskLoaded();
+    const s1 = store.getState();
+    expect(s1.cards.get('v:爱戴|aidai#recog')).toMatchObject({ reps: 1, nEvents: 1 });
+    // Same cards, same order as a full derivation; the cards that were there are the same objects.
+    expect([...s1.cards.values()]).toEqual(full(s1));
+    for (const [id, c] of s0.cards) expect(s1.cards.get(id)).toBe(c);
+    // Without a full derivation: the numbers of the last one (at start, 4 words) stand.
+    expect(store.cardStats().total).toBe(4);
+  });
+
+  it('a review recorded while the lists merge: the cards are still a full derivation', async () => {
+    const a = await device();
+    await a.store.setVocab(vocab(mine()));
+    await a.store.recordReview('v:爱戴|aidai#recog', 3, 'reveal', 1000, T0);
+    const { store } = await start(a.idb);
+    await store.recordReview('v:学习|xuexi#recog', 3, 'reveal', 1000, T0 + DAY);
+    await store.whenHskLoaded();
+    const s = store.getState();
+    expect(s.hskPending).toEqual([]);
+    expect(s.cards.get('v:学习|xuexi#recog')).toMatchObject({ reps: 1 });
+    expect(s.cards.get('v:爱戴|aidai#recog')).toMatchObject({ reps: 1 });
+    expect([...s.cards.values()]).toEqual(full(s));
   });
 });

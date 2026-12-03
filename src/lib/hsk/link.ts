@@ -116,10 +116,14 @@ export function linkHsk(
       return;
     }
     let ambiguous = false;
+    // Most rows have no candidate at all: nothing to build for them (the lists are about 11,000 rows).
+    const sameHanzi = byHanzi.get(n.hanzi);
+    const alts = byAlt.get(n.hanzi);
+    if (!sameHanzi && !alts) return;
     if (rowsOfWord.get(n.hanzi) === 1) {
       // 4. Erhua only.
       const tl = tonelessOf(n.id);
-      const erhua = (byHanzi.get(n.hanzi) ?? []).filter((x) => {
+      const erhua = (sameHanzi ?? []).filter((x) => {
         const t = tonelessOf(x.id);
         return t === tl + 'r' || t + 'r' === tl;
       });
@@ -130,7 +134,7 @@ export function linkHsk(
       ambiguous = erhua.length > 1;
       // 5. Alt form.
       if (!ambiguous) {
-        const alt = (byAlt.get(n.hanzi) ?? []).filter((x) => {
+        const alt = (alts ?? []).filter((x) => {
           const ap = x.altPinyin?.[x.alts.indexOf(n.hanzi)];
           return !ap || tonelessNum(ap) === tl;
         });
@@ -138,7 +142,8 @@ export function linkHsk(
         ambiguous = alt.length > 1;
       }
     }
-    unlinked.push({ i, ambiguous });
+    // A row without a candidate of the same hanzi and not ambiguous gets no issue below.
+    if (ambiguous || sameHanzi) unlinked.push({ i, ambiguous });
   });
 
   // Issues of rows left alone: several candidates, or the same word in his list under a reading no HSK row took.

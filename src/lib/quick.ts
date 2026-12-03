@@ -123,6 +123,26 @@ export function filterRows<R extends { note: Note; status: WordStatus }>(
   }
 }
 
+/** How many rows each filter keeps (`filterRows(rows, f, ctx).length` for every filter), in one pass. */
+export function countRows<R extends { note: Note; status: WordStatus }>(
+  rows: R[],
+  ctx: { wrong: ReadonlySet<string>; recent: Map<string, { last: number; missed: boolean }> },
+): Record<ListFilter, number> {
+  const c = Object.fromEntries(LIST_FILTERS.map((f) => [f, 0])) as Record<ListFilter, number>;
+  c.all = rows.length;
+  for (const r of rows) {
+    if (r.status in c) c[r.status]++;
+    const id = r.note.id;
+    if (ctx.wrong.has(id)) c.wrong++;
+    const rec = ctx.recent.get(id);
+    if (rec) {
+      if ((rec.last ?? 0) > 0) c.week++;
+      if (rec.missed) c.missed++;
+    }
+  }
+  return c;
+}
+
 /** Every sheet's rows in workbook order (the Map's order), a word in several sheets once, at its first row. */
 export function allRows<R extends { note: Note }>(bySheet: Map<string, R[]>): R[] {
   const seen = new Set<string>();

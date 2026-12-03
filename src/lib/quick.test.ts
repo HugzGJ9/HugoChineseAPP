@@ -7,6 +7,7 @@ import {
   checkAnswer,
   clearSession,
   drawVerdict,
+  countRows,
   filterRows,
   isRight,
   pickChoices,
@@ -392,6 +393,10 @@ describe('list filter (D11)', () => {
     expect(keep('missed')).toEqual(['词4', '词5']);
     // Extra row fields are kept (generic).
     expect(filterRows(rows, 'new', ctx)[0].key).toBe('1@HSK五级');
+    // countRows: every filter's count in one pass.
+    const counts = countRows(rows, ctx);
+    for (const f of LIST_FILTERS) expect(counts[f]).toBe(keep(f).length);
+    expect(Object.keys(counts).sort()).toEqual([...LIST_FILTERS].sort());
   });
 
   it('readListFilter: known values, anything else is all', () => {

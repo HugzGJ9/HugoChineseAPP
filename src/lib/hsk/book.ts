@@ -115,10 +115,84 @@ export function wordStatuses(workbook: Note[], marks: StatusMark[], since: Vocab
 
 const HIDDEN_SHEETS = /^exam$/i;
 
+/** The parts of an HSK row that don't depend on statuses (a row of an earlier call). */
+type HskSlot = Pick<SheetRow, 'key' | 'note' | 'ref' | 'hsk'>;
+
+/**
+ * The HSK rows of the last call, kept so a marks change only maps statuses (plan "Size and speed budget"): the slots per
+ * tab depend on the book and the words only; a row whose status and mark did not change is the same object as before,
+ * and a tab without a changed row is the same array.
+ */
+let hskMemo: { book: HskBook; wordMap: Map<string, Note>; slots: Map<string, HskSlot[]>; marks: StatusMark[]; wbRows: ReturnType<typeof workbookRows>; rows: Map<string, SheetRow[]> } | null = null;
+
+function hskRows(book: HskBook, wordMap: Map<string, Note>, marks: StatusMark[], wbRows: ReturnType<typeof workbookRows>): Map<string, SheetRow[]> {
+  const m = hskMemo;
+  const same = !!m && m.book === book && m.wordMap === wordMap;
+  if (same && m.marks === marks && m.wbRows === wbRows) return m.rows;
+  let latest: Map<string, StatusMark> | null = null;
+  const statusOf = (id: string): [WordStatus, StatusMark | undefined] => {
+    const st = wbRows.statuses.get(id);
+    if (st) return [st, wbRows.marked.get(id)];
+    latest ??= latestStatusMarks(marks);
+    const mk = latest.get(id);
+    const ms = mk ? markStatus(mk.a) : null;
+    return ms ? [ms, mk] : ['new', undefined];
+  };
+  const row = (s: HskSlot, status: WordStatus, mark: StatusMark | undefined): SheetRow => ({
+    key: s.key,
+    note: s.note,
+    ref: s.ref,
+    excel: 'new',
+    since: 0,
+    status,
+    ...(mark ? { mark } : {}),
+    hsk: s.hsk,
+  });
+  const out = new Map<string, SheetRow[]>();
+  if (!same) {
+    // New lists or words: the rows are built once; they are the slots of later calls.
+    for (const l of HSK_LEVELS) out.set(hskTab(l), []);
+    for (let i = 0; i < book.notes.length; i++) {
+      const own = book.notes[i];
+      const ref = book.refs[i];
+      const linked = book.link.get(own.id);
+      const note = (linked != null ? wordMap.get(linked) : undefined) ?? wordMap.get(own.id) ?? own;
+      const sheet = hskTab(ref.level);
+      const [status, mark] = statusOf(note.id);
+      out.get(sheet)!.push(row({ key: `hsk#${ref.n}`, note, ref: { sheet, row: ref.k, id: String(ref.k) }, hsk: ref }, status, mark));
+    }
+    hskMemo = { book, wordMap, slots: out, marks, wbRows, rows: out };
+    return out;
+  }
+  // Same words, other marks: only the statuses are mapped.
+  for (const [sheet, list] of m.slots) {
+    const prev = m.rows.get(sheet)!;
+    const rows: SheetRow[] = new Array(list.length);
+    let changed = false;
+    for (let i = 0; i < list.length; i++) {
+      const [status, mark] = statusOf(list[i].note.id);
+      const p = prev[i];
+      // Marks never change once made (ids are never reused): the same id on the same note is the same mark.
+      if (p.status === status && p.mark?.id === mark?.id && p.mark?.note === mark?.note) rows[i] = p;
+      else {
+        rows[i] = row(list[i], status, mark);
+        changed = true;
+      }
+    }
+    out.set(sheet, changed ? rows : prev);
+  }
+  hskMemo = { book, wordMap, slots: m.slots, marks, wbRows, rows: out };
+  return out;
+}
+
+// The result of the last call (Sheets and Cards ask with the same state).
+let bookMemo: { args: unknown[]; out: Map<string, SheetRow[]> } | null = null;
+
 /**
  * Sheets tabs and their rows: the HSK tabs in level order (every level once the lists exist, empty while a level is
  * still loading), then, with the switch on, his sheets in workbook order (meta.report, then the rest), without a sheet
  * named "Exam". An HSK row shows the note it is linked to (his word) or the HSK word, with the word's one status.
+ * Memoised on the identity of its inputs; after a marks change, the HSK rows whose status did not change are reused.
  */
 export function bookRows(o: {
   book: HskBook | null;
@@ -129,47 +203,16 @@ export function bookRows(o: {
   wordMap: Map<string, Note>;
 }): Map<string, SheetRow[]> {
   const { book, wb, marks, meta, wordMap } = o;
+  const args = [book, wb, o.notes, marks, meta, wordMap];
+  if (bookMemo && bookMemo.args.every((a, i) => a === args[i])) return bookMemo.out;
   const notes = wb ? o.notes : [];
   const wbRows = workbookRows(notes, marks, meta?.colourSince);
-  const out = new Map<string, SheetRow[]>();
-  if (book) {
-    for (const l of HSK_LEVELS) out.set(hskTab(l), []);
-    let latest: Map<string, StatusMark> | null = null;
-    for (let i = 0; i < book.notes.length; i++) {
-      const own = book.notes[i];
-      const ref = book.refs[i];
-      const linked = book.link.get(own.id);
-      const note = (linked != null ? wordMap.get(linked) : undefined) ?? wordMap.get(own.id) ?? own;
-      let status: WordStatus;
-      let mark: StatusMark | undefined;
-      const st = wbRows.statuses.get(note.id);
-      if (st) {
-        status = st;
-        mark = wbRows.marked.get(note.id);
-      } else {
-        latest ??= latestStatusMarks(marks);
-        const mk = latest.get(note.id);
-        const s = mk ? markStatus(mk.a) : null;
-        status = s ?? 'new';
-        if (s) mark = mk;
-      }
-      const sheet = hskTab(ref.level);
-      out.get(sheet)!.push({
-        key: `hsk#${ref.n}`,
-        note,
-        ref: { sheet, row: ref.k, id: String(ref.k) },
-        excel: 'new',
-        since: 0,
-        status,
-        ...(mark ? { mark } : {}),
-        hsk: ref,
-      });
-    }
-  }
+  const out = book ? new Map(hskRows(book, wordMap, marks, wbRows)) : new Map<string, SheetRow[]>();
   if (wb) {
     const names = (meta?.report?.map((r) => r.name) ?? []).filter((n) => wbRows.rows.has(n));
     for (const n of wbRows.rows.keys()) if (!names.includes(n)) names.push(n);
     for (const n of names) if (!HIDDEN_SHEETS.test(n) && !out.has(n)) out.set(n, wbRows.rows.get(n)!);
   }
+  bookMemo = { args, out };
   return out;
 }

@@ -35,7 +35,7 @@ import { decodeMemo, deriveWithMemo, deriveWithMemoAsync, encodeMemo, memoEnv, y
 import { noteStatuses, sheetRows } from './status';
 import { latestWrongMarks, WRONG_OFF, WRONG_ON } from './wrong';
 import { resolveWorkbookSwitch, setWorkbookSwitch, workbookPref } from './features';
-import { loadHskData, loadHskIndex, loadHskLevels, type HskData } from './hsk/load';
+import { levelWords, loadHskData, loadHskIndex, loadHskLevels, type HskData } from './hsk/load';
 import { buildBook, composeWords, studiedIds } from './hsk/book';
 import { HSK_LEVELS, type HskBook, type HskIndexFile, type HskLevel, type HskLevelFile } from './hsk/types';
 
@@ -363,7 +363,15 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function startHskLoad(): { early: Promise<HskData>; late: Promise<HskLevelFile[]>; t0: number } {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const index: Promise<HskIndexFile> = loadHskIndex();
-  const early = index.then(async (ix) => ({ index: ix, levels: await loadHskLevels(ix, EARLY_LEVELS) }));
+  const early = index.then(async (ix) => {
+    const levels = await loadHskLevels(ix, EARLY_LEVELS);
+    // The words of each level are built while the database is still being read, a level per task.
+    for (const f of levels) {
+      await yieldToMain();
+      levelWords(f);
+    }
+    return { index: ix, levels };
+  });
   const late = index.then((ix) => loadHskLevels(ix, LATE_LEVELS));
   // Awaited later (after ready): not an unhandled rejection meanwhile.
   late.catch(() => undefined);
@@ -378,28 +386,130 @@ export function whenHskLoaded(): Promise<void> {
   return hskLate;
 }
 
+/** The same views: same events (or marks) in the same order, each resolved to the same card (note). */
+function sameEventView(a: ReviewEvent[], b: ReviewEvent[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && (a[i].id !== b[i].id || a[i].card !== b[i].card)) return false;
+  return true;
+}
+
+function sameMarkView(a: StatusMark[], b: StatusMark[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && (a[i].id !== b[i].id || a[i].note !== b[i].note)) return false;
+  return true;
+}
+
+/**
+ * The cards of a new composition `c` whose views equal the current ones, without a full derivation: when every word that
+ * has cards now keeps its note object in the new scope, its cards stand (deriveCards is per word and pure), and only the
+ * words new to the scope are derived (an HSK 7–9 word with reviews). Same order as a full derivation. Null otherwise.
+ * Call before `wordFields(c)` (it reads the current composition).
+ */
+function extendCards(c: Words, events: ReviewEvent[], marks: StatusMark[]): Map<string, CardState> | null {
+  // The views are the current ones (viewsAndCards): the same words are touched.
+  const touched = studiedIds(events, marks);
+  const before = ctx.words.filter((n) => ctx.wbIds.has(n.id) || touched.has(n.id));
+  const after = c.words.filter((n) => c.wbIds.has(n.id) || touched.has(n.id));
+  const kept = new Set(before);
+  const inAfter = new Set(after);
+  if (!before.every((n) => inAfter.has(n))) return null;
+  if (before.length === after.length) return state.cards;
+  const byNote = new Map<string, CardState[]>();
+  for (const card of state.cards.values()) {
+    const l = byNote.get(card.note);
+    if (l) l.push(card);
+    else byNote.set(card.note, [card]);
+  }
+  const extra = after.filter((n) => !kept.has(n));
+  const fresh = new Map<string, CardState[]>();
+  for (const card of deriveCards(extra, events, state.meta?.seeds ?? {}, engineSettings(state.settings), marks)) {
+    const l = fresh.get(card.note);
+    if (l) l.push(card);
+    else fresh.set(card.note, [card]);
+  }
+  const out = new Map<string, CardState>();
+  for (const n of after) for (const card of (kept.has(n) ? byNote.get(n.id) : fresh.get(n.id)) ?? []) out.set(card.id, card);
+  return out;
+}
+
+/** Views and cards of a new composition `c` (the HSK lists changed); the current views and cards when they stand. */
+function viewsAndCards(c: Words): Pick<AppState, 'events' | 'marks' | 'cards'> {
+  const events = eventsView(raw, c);
+  const marks = marksView(rawMarks, c);
+  if (sameEventView(state.events, events) && sameMarkView(state.marks, marks)) {
+    const cards = extendCards(c, state.events, state.marks);
+    if (cards) return { events: state.events, marks: state.marks, cards };
+  }
+  return { events, marks, cards: cardsOf(c, events, marks, state.meta, state.settings) };
+}
+
 /** Words, views and cards composed again from memory (the HSK lists changed). */
 function recompose(extra: Partial<AppState> = {}): void {
   const c = compose(state.notes, state.meta, state.wb);
-  const events = eventsView(raw, c);
-  const marks = marksView(rawMarks, c);
-  const cards = cardsOf(c, events, marks, state.meta, state.settings);
-  set({ ...wordFields(c), events, marks, cards, ...extra });
+  const vc = viewsAndCards(c);
+  set({ ...wordFields(c), ...vc, ...extra });
 }
 
-function mergeLate(late: Promise<HskLevelFile[]>, t0: number): Promise<void> {
-  return late.then(
-    (levels) => {
-      if (!hskData) return;
-      hskData = { index: hskData.index, levels: [...hskData.levels, ...levels] };
-      recompose({ hskPending: [] });
-      hskMeasure('hz:hsk:all', t0, { words: state.hsk?.notes.length ?? 0, linked: state.hsk?.link.size ?? 0 });
-    },
-    (e: unknown) => {
-      if (state.hskState === 'error') return;
-      set({ hskState: 'error', hskPending: [], hskError: errText(e) });
-    },
-  );
+/** After the next frame is drawn (a yield where there is no frame to wait for). */
+function afterPaint(): Promise<void> {
+  if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined' || document.visibilityState !== 'visible') return yieldToMain();
+  return new Promise((resolve) => {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      setTimeout(resolve, 0);
+    };
+    // rAF does not run in a hidden or throttled page.
+    const timer = setTimeout(go, 100);
+    requestAnimationFrame(go);
+  });
+}
+
+/**
+ * The late levels merged after `ready`, in tasks of their own after the first screen is drawn (plan "Size and speed
+ * budget"): build the new words, then link and compose, then the views and cards, then show. When the store changed in
+ * between, the last step composes again from what is in memory.
+ */
+async function mergeLate(late: Promise<HskLevelFile[]>, t0: number): Promise<void> {
+  let levels: HskLevelFile[];
+  try {
+    levels = await late;
+  } catch (e) {
+    if (state.hskState !== 'error') set({ hskState: 'error', hskPending: [], hskError: errText(e) });
+    return;
+  }
+  const base = hskData;
+  if (!base) return;
+  await afterPaint();
+  for (const f of levels) {
+    levelWords(f);
+    await yieldToMain();
+  }
+  if (hskData !== base) return;
+  const merged: HskData = { index: base.index, levels: [...base.levels, ...levels] };
+  hskData = merged;
+  const g = gen;
+  const { notes, meta, wb, settings } = state;
+  const unchanged = () => hskData === merged && g === gen && notes === state.notes && meta === state.meta && wb === state.wb && settings === state.settings;
+  const c = compose(notes, meta, wb);
+  await yieldToMain();
+  if (hskData !== merged) return;
+  if (!unchanged()) return finishLate(t0);
+  const vc = viewsAndCards(c);
+  await yieldToMain();
+  if (hskData !== merged) return;
+  if (!unchanged()) return finishLate(t0);
+  set({ ...wordFields(c), ...vc, hskPending: [] });
+  hskMeasure('hz:hsk:all', t0, { words: state.hsk?.notes.length ?? 0, linked: state.hsk?.link.size ?? 0 });
+}
+
+function finishLate(t0: number): void {
+  recompose({ hskPending: [] });
+  hskMeasure('hz:hsk:all', t0, { words: state.hsk?.notes.length ?? 0, linked: state.hsk?.link.size ?? 0 });
 }
 
 /** Load the lists again (Retry after "The HSK lists couldn't load"). */
@@ -550,9 +660,10 @@ async function migrateMonths(me: string): Promise<void> {
 }
 
 export async function init(): Promise<void> {
+  // The lists are fetched while the database is read.
+  const load = startHskLoad();
   const me = await deviceId();
   await migrateMonths(me);
-  const load = startHskLoad();
   const [settings, notes, events, meta, pendingImport, marks, memoRow, wb, early] = await Promise.all([
     getSettings(),
     db.notes.orderBy('order').toArray(),
@@ -573,10 +684,12 @@ export async function init(): Promise<void> {
   hskData = early instanceof Error ? null : early;
   const hskFields: Pick<AppState, 'hskState' | 'hskPending' | 'hskError'> =
     early instanceof Error ? { hskState: 'error', hskPending: [], hskError: early.message } : { hskState: 'ok', hskPending: [...LATE_LEVELS], hskError: undefined };
-  // The HSK words are built level by level from the files; a turn for the main thread before the linking and views.
+  // The HSK words were built level by level as the files came (startHskLoad); here they are linked and composed in a task
+  // of their own, and the views and cards in the next (no long task at start-up, plan "Size and speed budget").
   await yieldToMain();
   let c = compose(notes, meta, wb);
   if (hskData) hskMeasure('hz:hsk', load.t0, { words: c.hsk?.notes.length ?? 0, linked: c.hsk?.link.size ?? 0 });
+  if (hskData) await yieldToMain();
   let view = eventsView(events, c);
   let mview = marksView(marks, c);
   const seeds = meta?.seeds ?? {};

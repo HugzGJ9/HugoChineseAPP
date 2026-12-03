@@ -8,7 +8,7 @@ import { cardId } from '../lib/engine/schedule';
 import { buildQueue } from '../lib/engine/queue';
 import { normMeaning } from '../lib/engine/grade';
 import { checkListAnswer } from '../lib/answer';
-import { allRows, cardsHref, filterRows, LIST_FILTERS, readListFilter, recentByNote, type ListFilter } from '../lib/quick';
+import { allRows, cardsHref, countRows, filterRows, readListFilter, recentByNote, type ListFilter } from '../lib/quick';
 import { wrongNotes } from '../lib/wrong';
 import { bookRows, tabLabel } from '../lib/hsk/book';
 import { STATUS_LABEL, STATUS_MARK, WORD_STATUSES, type SheetRow } from '../lib/status';
@@ -261,11 +261,7 @@ export function Sheets() {
 
   const match = useMemo(() => matcher(dq), [dq]);
   const found = useMemo(() => (match ? all.filter((r) => match(r.note)) : all), [all, match]);
-  const counts = useMemo(() => {
-    const c = {} as Record<ListFilter, number>;
-    for (const f of LIST_FILTERS) c[f] = filterRows(found, f, { wrong, recent }).length;
-    return c;
-  }, [found, wrong, recent]);
+  const counts = useMemo(() => countRows(found, { wrong, recent }), [found, wrong, recent]);
   const list = useMemo(() => filterRows(found, filter, { wrong, recent }), [found, filter, wrong, recent]);
   const elsewhere = useMemo(() => {
     if (!match) return [];
