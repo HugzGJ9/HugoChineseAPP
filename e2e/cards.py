@@ -233,7 +233,7 @@ async def tones_draw_wrong(p, name, ctx_args):
                     await lk.click(timeout=8000)
                 except Exception as e:
                     print('DBG count', await lk.count())
-                    print('DBG info', await pg.evaluate('''() => { const a=[...document.querySelectorAll('a')].filter(x=>/Practise this word/.test(x.textContent)); return a.map(x=>{const r=x.getBoundingClientRect(); const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return {r:[r.x,r.y,r.width,r.height], vis:getComputedStyle(x).visibility, top: t? (t.tagName+'.'+t.className+' '+(t.textContent||'').slice(0,40)):null, vh: innerHeight}; }); }'''))
+                    print('DBG info', await pg.evaluate('''() => { const a=[...document.querySelectorAll('a')].filter(x=>/Practise this word/.test(x.textContent)); return a.map(x=>{const r=x.getBoundingClientRect(); const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return {r:[r.x,r.y,r.width,r.height], vis:getComputedStyle(x).visibility, top: t? (t.tagName+'.'+t.className+' '+(t.textContent||'').slice(0,40)):null, vh: innerHeight, st: document.querySelector('.pp-panel')?.scrollTop, head: document.querySelector('.pp-head')?.getBoundingClientRect().height}; }); }'''))
                     print('DBG err', str(e)[-600:])
                     raise
     wrong_tag = pg.locator('.hs-x')

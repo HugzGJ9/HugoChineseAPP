@@ -3,6 +3,8 @@
 
 /* Header: big hanzi with its pinyin, audio, close. */
 .wp .pp-title { display: block; }
+/* The sticky header holds the 56px hanzi + pinyin (~130px): keep scrolled-to controls below it. */
+.pp-panel.wp { scroll-padding-top: 150px; }
 .wp-title { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
 .wp-hz { font-family: var(--hanzi); font-size: var(--hz-head); line-height: 1.1; font-weight: var(--hz-w-open); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .wp-py { font-size: var(--fs-title3); font-weight: 500; color: var(--py-colour); line-height: 1.25; }
