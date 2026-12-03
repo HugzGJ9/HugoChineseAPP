@@ -155,7 +155,7 @@ async def status_of(page, hanzi):
 
 async def set_status(page, hanzi, label):
     await open_sheet(page)
-    await row_of(page, hanzi).locator(SEL['chip']).first.click()
+    await row_of(page, hanzi).locator(SEL['chip']).first.dispatch_event('click')  # swipe action: off-screen until swiped
     await page.get_by_role(SEL['menu_item'], name=label).click()
     await page.wait_for_timeout(500)
 

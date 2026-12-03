@@ -147,17 +147,18 @@ async def sheets_checks(pg, ctx, word):
     cdp = await ctx.new_cdp_session(pg)
     check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Sheets: no sideways scroll')
 
-    # Two-line phone rows (plan 2026-11-17): no id column, tags on line 1, meaning + answer on line 2.
+    # Rows (UI-5): hanzi with pinyin under it on the left, meaning on the right; no id column; answer fields only in
+    # Practice mode.
     row = pg.locator('.ql-row').first
-    check(not await row.locator('.ql-lead').is_visible(), 'phone rows hide the id column')
-    check(not await row.locator('.hs-practise').is_visible(), 'phone rows hide the Practise pencil')
-    hz, trail, mn, ans = [await row.locator(c).bounding_box() for c in ('.ql-hz', '.ql-trail', '.ql-mn', '.ql-answer')]
+    check(await pg.locator('.ql-answer').count() == 0, 'no answer fields outside Practice')
+    check(await row.locator('.ql-lead').count() == 0, 'rows have no id column')
+    await pg.locator('.hs-practice').click()
+    hz, py, mn, ans = [await row.locator(c).bounding_box() for c in ('.ql-hz', '.ql-py', '.ql-mn', '.ql-answer')]
     rbox = await row.bounding_box()
-    mid = lambda b: b['y'] + b['height'] / 2
-    check(abs(mid(trail) - mid(hz)) < 10, f'row tags on the hanzi line (trail mid {mid(trail):.0f}, hanzi mid {mid(hz):.0f})')
-    check(mn['width'] >= 180, f'meaning cell {mn["width"]:.0f} px wide (>= 180)')
+    check(py['y'] >= hz['y'] + hz['height'] - 4, f'pinyin under the hanzi (py top {py["y"]:.0f}, hanzi bottom {hz["y"] + hz["height"]:.0f})')
+    check(mn['x'] >= hz['x'] + hz['width'], 'meaning to the right of the hanzi')
     check(ans['width'] >= 112, f'answer field {ans["width"]:.0f} px wide (>= 112)')
-    check(rbox['height'] <= 100, f'row {rbox["height"]:.0f} px tall (<= 100)')
+    check(rbox['height'] <= 160, f'row {rbox["height"]:.0f} px tall (<= 160)')
 
     # Typing: the tab bar hides while a field has focus, and comes back after.
     field = row.locator('.ql-ans input')
@@ -182,7 +183,7 @@ async def sheets_checks(pg, ctx, word):
     check(abs(tops[0][1] - tops[1][1]) < 1, f'word panel top edge {tops[0][1]:.1f} ({tops[0][0]}) = {tops[1][1]:.1f} ({tops[1][0]})')
 
     # Status menu closes on a downward drag; then set Not known (for the colour check below).
-    await pg.locator('.ql-row').first.get_by_role('button', name=re.compile('^Status:')).click()
+    await pg.locator('.ql-row', has=pg.get_by_role('button', name=hanzi, exact=True)).first.get_by_role('button', name=re.compile('^Status:')).dispatch_event('click')  # swipe action
     dlg = pg.get_by_role('dialog', name=f'Status of {hanzi}')
     await dlg.wait_for()
     await pg.wait_for_timeout(500)
@@ -194,7 +195,7 @@ async def sheets_checks(pg, ctx, word):
     except Exception:
         check(False, 'status menu closes on a downward touch drag')
         await pg.keyboard.press('Escape')
-    await pg.locator('.ql-row').first.get_by_role('button', name=re.compile('^Status:')).click()
+    await pg.locator('.ql-row', has=pg.get_by_role('button', name=hanzi, exact=True)).first.get_by_role('button', name=re.compile('^Status:')).dispatch_event('click')  # swipe action
     await pg.get_by_role('dialog', name=f'Status of {hanzi}').wait_for()
     await pg.get_by_role('menuitemradio', name='Not known').click()
     await pg.get_by_role('dialog', name=f'Status of {hanzi}').wait_for(state='hidden')
@@ -213,12 +214,12 @@ async def sheets_checks(pg, ctx, word):
         check(False, 'filter menu closes on a downward touch drag')
         await pg.keyboard.press('Escape')
 
-    # Colours: a tone-1 pinyin span against the Not known chip (D1/D2 keep them apart).
+    # Colours: a tone-1 pinyin span against the Not known section header (D1/D2 keep them apart).
     t1 = await pg.locator('.ql-row .pinyin .t1').first.evaluate('e => getComputedStyle(e).color')
-    chip = await pg.locator('.sc-pill.st-notknown').first.evaluate('e => getComputedStyle(e).color')
-    check(t1 != chip, f'tone-1 pinyin {t1} differs from the Not known chip {chip}')
-    t1bg = await pg.locator('.sc-pill.st-notknown').first.evaluate('e => getComputedStyle(e).backgroundColor')
-    check(t1bg not in ('rgba(0, 0, 0, 0)', 'transparent'), f'Not known chip has a tint ({t1bg})')
+    sec = await pg.locator('.ql-sec.st-notknown').first.evaluate('e => getComputedStyle(e).color')
+    check(t1 != sec, f'tone-1 pinyin {t1} differs from the Not known header {sec}')
+    dot = await pg.locator('.ql-sec.st-notknown .ql-sec-dot').first.evaluate('e => getComputedStyle(e).backgroundColor')
+    check(dot not in ('rgba(0, 0, 0, 0)', 'transparent'), f'Not known header has a coloured dot ({dot})')
 
     # List answer field: 少 right, 2 wrong. Colour read from computed styles.
     await pg.get_by_role('tab', name='HSK五级').click()
@@ -240,7 +241,8 @@ async def sheets_checks(pg, ctx, word):
     border = await box_.evaluate('e => getComputedStyle(e).borderTopColor')
     r, g, b = [int(x) for x in re.findall(r'\d+', border)[:3]]
     check(r > g and r > b, f'answer field for 2 is red ({border})')
-    check(await pg.locator('.hs-wrong').count() == 0, 'a list answer leaves no Wrong tag')
+    check(await pg.locator('.hs-x').count() == 0, 'a list answer leaves no Wrong tag')
+    await pg.locator('.hs-practice').click()
     check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Sheets: no sideways scroll with answers')
 
 
@@ -386,7 +388,7 @@ async def kept_tabs(p, motion):
 
 async def pc_rows(p):
     """PC Sheets rows: hanzi, pinyin and meaning (shown or hidden bars) never overlap; one line when the list is wide,
-    the phone's two lines when the sidebar leaves it narrow (bug 2026-11-30: pinyin spilled over the meaning)."""
+    and the meaning sits to the right of the hanzi at every width (UI-5)."""
     hit = """() => { const r = (s, e) => e.querySelector(s)?.getBoundingClientRect(), o = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
       return [...document.querySelectorAll('.sheets .ql-row')].slice(0, 12).filter(e => { const h = r('.ql-hz > *', e), y = r('.ql-py > *', e), m = r('.ql-mn > *', e); return o(h, y) || o(y, m) || o(h, m); }).length; }"""
     for w, one in ((1060, False), (1280, True), (1536, True)):
@@ -396,8 +398,8 @@ async def pc_rows(p):
             if chip: await pg.locator('.ql-chip', has_text=chip).click()
             await pg.wait_for_timeout(250)
             check(await pg.evaluate(hit) == 0, f'PC {w}px, {chip or "default"} toggled: hanzi, pinyin and meaning do not overlap')
-        two = await pg.evaluate("() => { const e = document.querySelector('.sheets .ql-row'); return e.querySelector('.ql-mn').getBoundingClientRect().top > e.querySelector('.ql-hz').getBoundingClientRect().bottom - 2; }")
-        check(two != one, f'PC {w}px: rows are {"one line" if one else "two lines"}')
+        right = await pg.evaluate("() => { const e = document.querySelector('.sheets .ql-row'); return e.querySelector('.ql-mn').getBoundingClientRect().left >= e.querySelector('.ql-hz').getBoundingClientRect().right; }")
+        check(right, f'PC {w}px: meaning to the right of the hanzi')
         await b.close()
 
 

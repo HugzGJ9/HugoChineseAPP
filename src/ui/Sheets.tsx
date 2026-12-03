@@ -23,6 +23,7 @@ import { FILTER_LABEL, FilterMenu, MoreMenu } from './sheets/Menus';
 import { ScratchPanel } from './sheets/ScratchPad';
 import { WordPanel } from './word/WordPanel';
 import { motionOn } from './motion';
+import { useRowSwipe } from './sheets/swipe';
 import './sheets/sheets.css';
 
 /** The All tab: every sheet, a word once. Not a sheet name anyone would type. */
@@ -34,6 +35,8 @@ const pageSize = () => (motionOn() ? PAGE_MOTION : PAGE_OLD);
 // of GROW_STEP, so a tab switch paints in one short frame instead of a 300–500 ms freeze on the iPhone.
 const FIRST_ROWS = 30;
 const GROW_STEP = 60;
+/** Sheets v2 section order: what Hugo works on first, Mastered last. */
+const SECTION_ORDER: WordStatus[] = ['studying', 'notknown', 'new', 'mastered'];
 
 function matcher(q: string): ((n: Note) => boolean) | null {
   const query = q.trim().toLowerCase();
@@ -238,6 +241,13 @@ export function Sheets() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [answerGen, setAnswerGen] = useState(0);
   const [undo, setUndo] = useState<{ id: string; text: string } | null>(null);
+  const [practice, setPracticeState] = useState<boolean>(() => pref('sh.practice', false));
+  const listBox = useRef<HTMLDivElement>(null);
+  useRowSwipe(listBox, true);
+  const setPractice = (on: boolean) => {
+    setPracticeState(on);
+    setPref('sh.practice', on);
+  };
   const search = useRef<HTMLInputElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -262,7 +272,18 @@ export function Sheets() {
   const match = useMemo(() => matcher(dq), [dq]);
   const found = useMemo(() => (match ? all.filter((r) => match(r.note)) : all), [all, match]);
   const counts = useMemo(() => countRows(found, { wrong, recent }), [found, wrong, recent]);
-  const list = useMemo(() => filterRows(found, filter, { wrong, recent }), [found, filter, wrong, recent]);
+  const filtered = useMemo(() => filterRows(found, filter, { wrong, recent }), [found, filter, wrong, recent]);
+  // No filter: status sections, Excel order inside each (a stable sort). A filter shows one plain list.
+  const sections = filter === 'all';
+  const list = useMemo(
+    () => (sections ? [...filtered].sort((a, b) => SECTION_ORDER.indexOf(a.status) - SECTION_ORDER.indexOf(b.status)) : filtered),
+    [sections, filtered],
+  );
+  const sectionCount = useMemo(() => {
+    const c = {} as Record<WordStatus, number>;
+    for (const r of list) c[r.status] = (c[r.status] ?? 0) + 1;
+    return c;
+  }, [list]);
   const elsewhere = useMemo(() => {
     if (!match) return [];
     return sheetTabs.filter((t) => t !== current).map((t) => ({ t, n: (bySheet.get(t) ?? []).filter((r) => match(r.note)).length })).filter((x) => x.n > 0);
@@ -339,8 +360,17 @@ export function Sheets() {
 
   // Rows are memoised (QmList.rowSig): their buttons read the paint mode and the Cards link from here, never from a
   // closure that a skipped row would keep.
-  const live = useRef({ paint, cardsLink });
-  live.current = { paint, cardsLink };
+  const live = useRef({ paint, cardsLink, wrong });
+  live.current = { paint, cardsLink, wrong };
+  const toggleWrong = async (row: SheetRow) => {
+    const on = !live.current.wrong.has(row.note.id);
+    try {
+      await setWrong([row.note.id], on);
+      toast(on ? `Marked Wrong: ${row.note.hanzi}` : `Wrong cleared: ${row.note.hanzi}`);
+    } catch (err) {
+      toast(`Couldn't save that: ${(err as Error).message}`);
+    }
+  };
 
   const dialogOpen = !!menu || !!panel || scratch || !!dlg;
   // Sheets stays mounted while another screen shows (App <Activity>), and the word panel is portalled to <body>:
@@ -404,8 +434,8 @@ export function Sheets() {
   const wbRow = menuRow?.hsk && menuRow.note.refs[0] ? (bySheet.get(menuRow.note.refs[0].sheet) ?? []).find((r) => r.note.id === menuRow.note.id) : undefined;
 
   return (
-    <div className={`main wide sheets${stuck ? ' stuck' : ''}`}>
-      <TopBar title="Sheets">
+    <div className={`main wide sheets v2${stuck ? ' stuck' : ''}`}>
+      <TopBar title={isAll ? 'All words' : tabName}>
         <span className="hs-lang">
           <LangSwitch />
         </span>
@@ -490,6 +520,16 @@ export function Sheets() {
         <div className="hs-sticky" ref={bar}>
           <div className="hs-bar">
             <LayerBar shown={shown} lang={lang} onToggle={toggle} noPinyin={hidePinyin} compact />
+            <button
+              type="button"
+              className="hs-practice"
+              aria-pressed={practice}
+              aria-label="Practice: type each word"
+              title="Practice: an answer field on every row"
+              onClick={() => setPractice(!practice)}
+            >
+              <Icon name="pen" />
+            </button>
             <button type="button" className={`hs-filter${filter !== 'all' ? ` ${WORD_STATUSES.includes(filter as WordStatus) ? `st-${filter}` : `fl-${filter}`}` : ''}`} aria-haspopup="menu" aria-pressed={filter !== 'all'} onClick={() => setDlg('filter')}>
               {filter === 'all' ? (
                 <Icon name="filter" />
@@ -539,48 +579,65 @@ export function Sheets() {
           <p>{all.length === 0 ? 'No rows on this sheet.' : filter === 'wrong' && !match ? 'Nothing marked Wrong.' : 'No rows match.'}</p>
         </div>
       ) : (
+        <div ref={listBox} className="hs-listbox">
         <QmList
           items={list.slice(0, Math.min(limit, grow.n))}
+          section={
+            sections
+              ? (r, prev) =>
+                  prev && prev.status === r.status ? null : (
+                    <h3 className={`ql-sec st-${r.status}`}>
+                      <span className="ql-sec-dot" aria-hidden="true" />
+                      {STATUS_LABEL[r.status]}
+                      <span className="ql-sec-n">{sectionCount[r.status] ?? 0}</span>
+                    </h3>
+                  )
+              : undefined
+          }
+          onHold={(r) => {
+            const p = live.current.paint;
+            if (p) void apply(r, p);
+            else setMenu(r.key);
+          }}
           shown={shown}
           listen={listen}
           hidePinyin={hidePinyin}
           rowClass={(r) => `st-${r.status}`}
-          rowSig={(r) => `${r.status}|${r.hsk?.also?.join(',') ?? ''}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}`}
-          lead={(r) => <span className="hs-id">{r.ref.id ?? r.ref.row}</span>}
+          rowSig={(r) => `${r.status}|${r.hsk?.also?.join(',') ?? ''}|${wrong.has(r.note.id) ? 'w' : ''}|${answerGen}|${r.ref.id ?? r.ref.row}|${paint ? 'p' : ''}`}
           trail={(r) => (
             <>
               {r.hsk?.also?.length ? <span className="hs-also">also {r.hsk.also.map((l) => tabLabel(`hsk:${l}`)).join(', ')}</span> : null}
               {wrong.has(r.note.id) && (
                 <button
                   type="button"
-                  className="hs-wrong"
+                  className="hs-x"
                   aria-label={`Wrong: ${r.note.hanzi}. Tap to clear`}
                   title="Tap to clear Wrong"
                   onClick={() => void clearWrong([r.note.id], `Wrong cleared: ${r.note.hanzi}`)}
                 >
-                  <span className="hs-wrong-pill">
-                    <Icon name="x-circle" />
-                    Wrong
-                  </span>
+                  <Icon name="close" />
                 </button>
               )}
-              <StatusChip
-                status={r.status}
-                onClick={() => {
-                  const p = live.current.paint;
-                  if (p) void apply(r, p);
-                  else setMenu(r.key);
-                }}
-              />
-              <button type="button" className="icon-btn hs-practise" onClick={() => (location.hash = live.current.cardsLink(r.note.id))} aria-label={`Practise ${r.note.hanzi}`} title="Practise (W)">
-                <Icon name="pen" />
-              </button>
+              {paint && (
+                <StatusChip status={r.status} onClick={() => { const p = live.current.paint; if (p) void apply(r, p); }} />
+              )}
+              <span className="hs-swipe">
+                <button type="button" className="hs-sw-status status-chip" onClick={() => setMenu(r.key)} aria-label={`Status: ${STATUS_LABEL[r.status]}`} aria-haspopup="menu" title="Status">
+                  <StatusIcon status={r.status} />
+                  <span>Status</span>
+                </button>
+                <button type="button" className="hs-sw-wrong" onClick={() => void toggleWrong(r)} aria-label={wrong.has(r.note.id) ? `Clear Wrong: ${r.note.hanzi}` : `Mark Wrong: ${r.note.hanzi}`} title="Wrong">
+                  <Icon name="x-circle" />
+                  <span>{wrong.has(r.note.id) ? 'Clear' : 'Wrong'}</span>
+                </button>
+              </span>
             </>
           )}
-          answer={(r) => <AnswerField key={`${r.key}:${answerGen}`} row={r} init={answers[r.key]} onCommit={commitAnswer} />}
+          answer={!practice ? undefined : (r) => <AnswerField key={`${r.key}:${answerGen}`} row={r} init={answers[r.key]} onCommit={commitAnswer} />}
           onKey={onRowKey}
           onOpen={(r) => setPanel(r.key)}
         />
+        </div>
       )}
       {list.length > limit && grow.n >= limit && (
         <button type="button" className="btn tinted block hs-showmore" onClick={() => setLimit(limit + (motionOn() ? 400 : 200))}>

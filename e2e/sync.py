@@ -324,7 +324,7 @@ async def main():
             await pp.get_by_role('tab', name=re.compile(TARGET_SHEET)).click()
             row_el = pp.locator('.sheets').get_by_text(target[1], exact=True).first.locator(
                 'xpath=ancestor::*[.//button[contains(@class,"status-chip")]][1]')
-            await row_el.locator('button.status-chip').first.click()
+            await row_el.locator('button.status-chip').first.dispatch_event('click')  # swipe action: off-screen until swiped
             await pp.get_by_role('menuitemradio', name='Mastered').click()
             await pp.wait_for_timeout(500)
             await pp.screenshot(path=S + 's-phone-mastered.png')

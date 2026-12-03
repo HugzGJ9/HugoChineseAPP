@@ -56,3 +56,8 @@
   font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--label-2);
   background: var(--fill); border-radius: var(--radius-m); padding: 8px 10px; -webkit-user-select: text; user-select: text;
 }
+
+/* Settings › Display: hanzi size sample and choice. */
+.hz-sample { font-family: var(--hanzi); line-height: 1.1; color: var(--label); }
+.hz-size-seg { display: flex; width: 100%; }
+.hz-size-seg button { flex: 1 1 0; }

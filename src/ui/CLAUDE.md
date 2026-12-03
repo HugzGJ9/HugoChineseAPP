@@ -37,9 +37,9 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
   node and a `type=button` click submits the form.
 - Sheet drag uses native touch listeners: iOS fires `pointercancel` as soon as it starts scrolling, so pointer events can't drag a sheet.
 - Add more one-liners at the end of sessions that hit a quirk.
-- "Try new animations" (`motion.ts`, `hz.motion`, device only; no switch any more, App.tsx sets it off once, pref `cleanup-2026-11`): new motion and the WenKai font are scoped under `html.motion`
+- "Try new animations" (`motion.ts`, `hz.motion`, device only; no switch any more, App.tsx sets it off once, pref `cleanup-2026-11`): new motion is scoped under `html.motion`
   (CSS) or `motionOn()` (scripts); off = the app as before. Route transitions in `motion.css`, sheet exits (`.closing`) in
-  `panel.css`. Font chunks: `scripts/copy-kai.mjs` → `public/kai/` (only `kai.css` is precached).
+  `panel.css`. Hanzi font (one for the whole app, Source Han Serif as `Hugo Song`): `scripts/copy-font.mjs` → `public/song/` (only `song.css` is precached).
 - `QmRow` is memoised (`sameRow`): row content that can change must be in `QmList.rowSig`; lead/trail/answer slots are render
   functions called inside the row, and row buttons read changing state through a ref (Sheets `live`), or a skipped row keeps
   a stale closure.
@@ -54,3 +54,6 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
   the page scroll to 0.
 - Screens use `useAppPick(...)` or a narrow `useApp` selector, never `useApp((s) => s)` (every sync or Excel tick re-rendered them).
 - e2e: kept-mounted screens duplicate controls in the DOM (LangSwitch, "Change workbook"): select with `:visible` and exact text; `sign_in` waits for the token request, never only a clean URL.
+- Sheets list design (only one since 2026-12-02, class `.sheets.v2` always on; hanzi size `--list-hz` from `hanziSize.ts`)
+  is styled at the end of sheets.css: two-column rows, status sections (`QmList.section`), long press = status menu (`QmList.onHold`), swipe
+  actions (`sheets/swipe.ts`, inline transform; a swiped row drops `content-visibility` or its actions are clipped).

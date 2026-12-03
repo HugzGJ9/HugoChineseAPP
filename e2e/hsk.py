@@ -83,15 +83,18 @@ async def run(p, name, ctx_args, phone):
     # ---- status kept ----
     row = pg.locator('.main:visible .ql-row').first
     hz = await row.locator('.ql-hz').get_attribute('aria-label')
-    await row.locator('button.status-chip').click()
+    await row.locator('button.status-chip').dispatch_event('click')  # swipe action on phones
     await pg.get_by_role('menuitemradio', name='Mastered').click()
-    await expect(pg.locator('.main:visible .ql-row').first.locator('button.status-chip')).to_have_attribute('aria-label', 'Status: Mastered', timeout=5000)
+    # Status sections (UI-5): the row moves to the Mastered section at the end of the list, so search for it.
+    async def by_hz():
+        await pg.get_by_label('Search HSK 1').fill(hz)
+        return pg.locator('.main:visible .ql-row').filter(has=pg.locator('.ql-hz[aria-label="%s"]' % hz)).first
+    await expect((await by_hz()).locator('button.status-chip')).to_have_attribute('aria-label', 'Status: Mastered', timeout=5000)
+    await pg.get_by_label('Search HSK 1').fill('')
     await pg.wait_for_timeout(600)
     await pg.reload()
     await rows_ready(pg)
-    row = pg.locator('.main:visible .ql-row').first
-    check(await row.locator('.ql-hz').get_attribute('aria-label') == hz
-          and await row.locator('button.status-chip').get_attribute('aria-label') == 'Status: Mastered', f'{hz}: Mastered kept after a reload')
+    check(await (await by_hz()).locator('button.status-chip').get_attribute('aria-label') == 'Status: Mastered', f'{hz}: Mastered kept after a reload')
 
     # ---- panel ----
     await pg.get_by_role('button', name=hz, exact=True).first.click()
@@ -100,6 +103,7 @@ async def run(p, name, ctx_args, phone):
     check('HSK 1' in await wp.inner_text(), f'word panel shows "{(await wp.inner_text()).strip()}"')
     await pg.get_by_role('button', name='Close').last.click()
     await pg.locator('.wp-hsk').first.wait_for(state='hidden')
+    await pg.get_by_label('Search HSK 1').fill('')
 
     # ---- Cards from HSK 2 and the Wrong tag ----
     await pg.goto(U + '#/cards?sheet=hsk:2')
@@ -120,7 +124,7 @@ async def run(p, name, ctx_args, phone):
     await pg.wait_for_function("() => location.hash === '#/sheets'", timeout=5000)
     await tab(pg, 'hsk:2')
     await rows_ready(pg)
-    tag = pg.locator('.main:visible .hs-wrong')
+    tag = pg.locator('.main:visible .hs-x')
     await tag.first.wait_for(timeout=5000)
     check(await tag.count() == 1, 'the Wrong tag is on the HSK 2 row')
     await tag.first.click()

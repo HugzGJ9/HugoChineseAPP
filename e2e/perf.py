@@ -272,8 +272,9 @@ async def measure_mode(pg, cdp, motion, first_words):
             await pg.locator(sel + ':visible').first.wait_for(timeout=30000)
             await settle(pg)
         await go_sheets(pg)
-        hz = lambda sheet: "(() => { const r = %s[0]; return !!r && r.querySelector('.ql-hz').textContent === %s; })()" % (VIS_ROWS, json.dumps(first_words[sheet]))
-        # His sheets must show their first word; All and the HSK lists only need rows (their first rows are HSK words).
+        # The first visible row is a word of that sheet (status sections, UI-5, reorder rows, so not its first word).
+        hz = lambda sheet: "(() => { const r = %s[0], w = new Set(%s); return !!r && w.has(r.querySelector('.ql-hz').textContent); })()" % (VIS_ROWS, json.dumps(make.words.get(sheet) or make.words['HSK四级'] + make.words['HSK五级'], ensure_ascii=False))
+        # His sheets must show one of their words; All and the HSK lists only need rows (their first rows are HSK words).
         tab = lambda name: ("[...document.querySelectorAll('.hs-tab')].filter(__vis).find(b => b.textContent.startsWith(%s)).click()" % json.dumps(name),
                             "(() => { const b = [...document.querySelectorAll('.hs-tab')].filter(__vis).find(b => b.textContent.startsWith(%s)); return !!b && b.getAttribute('aria-selected') === 'true'; })() && %s"
                             % (json.dumps(name), '%s.length > 0' % VIS_ROWS if name == 'All' or name.startswith('HSK ') else hz(name)))
@@ -335,11 +336,12 @@ async def measure_mode(pg, cdp, motion, first_words):
                 broken.append('status: no row to change')
                 raise RuntimeError('status: no row')
             sel = "document.getElementById(%s)" % json.dumps(rid)
+            word = await pg.evaluate("() => %s.querySelector('.ql-hz').textContent" % sel)
             await pg.evaluate("() => %s.querySelector('button.status-chip').click()" % sel)
             await pg.locator('[role=menuitemradio]').first.wait_for(timeout=10000)
             await settle(pg, 400)
             stats.append(await run(pg, "[...document.querySelectorAll('[role=menuitemradio]')].find(e => /Mastered/.test(e.textContent)).click()",
-                                   "%s.querySelector('button.status-chip').getAttribute('aria-label') === 'Status: Mastered'" % sel, 'status apply'))
+                                   "![...document.querySelectorAll('.ql-row')].some(e => e.querySelector('.ql-hz').textContent === %s && e.querySelector('button.status-chip').getAttribute('aria-label') !== 'Status: Mastered')" % json.dumps(word), 'status apply'))  # the row moves to the Mastered section (UI-5); row ids follow positions
             await settle(pg, 900)
         rows.append(judge(summarise('status apply (Mastered)', stats, B_STATUS), limit_ms=B_STATUS))
         print('  status', [t['ms'] for t in stats], flush=True)
