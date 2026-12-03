@@ -15,6 +15,7 @@ Needs a build with a Microsoft client id (any value) and write-back (WP9/WP10). 
 fails when E2E_REQUIRE_MS=1 (CI). The 30 s debounce is skipped through "Write now"; selectors: od_common.SEL."""
 import asyncio, os, sys, time
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from od_common import (SEL, S, U, NAME, SHEET, GREEN, YELLOW, Checks, FakeMicrosoft, sample_workbook, blank_rows, skip, sign_in,
@@ -63,6 +64,7 @@ async def main():
             skip('No "Sign in with Microsoft" in this build (MS_CLIENT_ID empty?): write-back e2e skipped.')
         b = await p.chromium.launch()
         ph = await b.new_context(**p.devices['iPhone 13'], service_workers='block')
+        await workbook_on(ph)
         await ph.add_init_script("delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;")
         await prepare(ph, b)
         await ms.install(ph)

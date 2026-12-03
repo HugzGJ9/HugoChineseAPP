@@ -8,6 +8,7 @@ Synthetic workbook from make_sample.py (no personal data). Screenshots are not t
 the generated sample workbook."""
 import asyncio, os, re, subprocess, sys
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
 S = os.environ.get('E2E_OUT', 'e2e-out').rstrip('/') + '/'
@@ -40,6 +41,7 @@ def first_word():
 async def boot(p, ctx_args):
     b = await p.chromium.launch()
     ctx = await b.new_context(**ctx_args)
+    await workbook_on(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -49,6 +51,7 @@ async def boot(p, ctx_args):
     await pg.locator('input[type=file][accept*=xlsx]').first.set_input_files(XLSX)
     await pg.goto(U + '#/sheets')
     await pg.get_by_role('tab', name='HSK五级').wait_for(timeout=15000)
+    await pg.get_by_role('tab', name='HSK四级').click()
     await pg.locator('.ql-row').first.wait_for()
     return b, ctx, pg, errs
 
@@ -266,6 +269,7 @@ async def cards_ios_pan(p):
     print('-- Cards under a panned iOS keyboard')
     b = await p.chromium.launch()
     ctx = await b.new_context(**p.devices['iPhone 13'])
+    await workbook_on(ctx)
     await ctx.add_init_script(FAKE_VV)
     pg = await ctx.new_page()
     await pg.goto(U)
@@ -274,6 +278,7 @@ async def cards_ios_pan(p):
     await pg.locator('input[type=file][accept*=xlsx]').first.set_input_files(XLSX)
     await pg.goto(U + '#/sheets')
     await pg.get_by_role('tab', name='HSK五级').wait_for(timeout=15000)
+    await pg.get_by_role('tab', name='HSK四级').click()
     await pg.get_by_role('group', name='View').get_by_role('button', name='Cards').click()
     await pg.locator('.qk-card').wait_for()
     h = await pg.evaluate('innerHeight')
@@ -309,6 +314,7 @@ async def cards_no_pan(p):
     dev = dict(p.devices['iPhone 13'])
     dev['viewport'] = dev['screen'] = {'width': 375, 'height': 812}
     ctx = await b.new_context(**dev)
+    await workbook_on(ctx)
     await ctx.add_init_script(FAKE_IOS)
     pg = await ctx.new_page()
     await pg.goto(U)
@@ -317,6 +323,7 @@ async def cards_no_pan(p):
     await pg.locator('input[type=file][accept*=xlsx]').first.set_input_files(XLSX)
     await pg.goto(U + '#/sheets')
     await pg.get_by_role('tab', name='HSK五级').wait_for(timeout=15000)
+    await pg.get_by_role('tab', name='HSK四级').click()
     await pg.get_by_role('group', name='View').get_by_role('button', name='Cards').click()
     await pg.locator('.qk-card').wait_for()
     await pg.add_style_tag(content='.cd { --safe-t: 47px !important; --safe-b: 34px !important; }')  # iPhone safe areas

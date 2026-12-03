@@ -1,8 +1,9 @@
 """Run against the preview of a `LEXICON_SAMPLE=1 npm run build`. Plays the word panel: section order (Your list, Dictionary,
 Characters, Similar words, Examples), no Claude anywhere, nested levels, Characters cards. Fully offline: no API is called.
 Runs on desktop and with iPhone 13 emulation. Uses a synthetic workbook made by e2e/make_sample.py (no personal data)."""
-import asyncio, json, os, subprocess, sys
+import asyncio, json, os, re, subprocess, sys
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
 S = os.environ.get('E2E_OUT', 'e2e-out').rstrip('/') + '/'
@@ -156,11 +157,11 @@ async def characters(pg, device):
     check(all(len(g) > 2 for g in glosses), '学校: each card has a meaning')
     sec = d.locator('.wl.top section[aria-label="Words with 学"]')
     await sec.wait_for(timeout=8000)
-    await sec.get_by_role('button', name='学生').wait_for(timeout=5000)
-    check(await sec.get_by_role('button', name='学习').count() == 1, '学 lists 学生 and 学习 among the common words')
-    await sec.get_by_role('button', name='学生').click()
-    await d.locator('.wl.top .sw-tag', has_text='Not in your list').wait_for(timeout=5000)
-    check(True, 'tapping 学生 opens a nested level: Not in your list')
+    await sec.get_by_role('button', name='学生', exact=True).wait_for(timeout=5000)
+    check(await sec.get_by_role('button', name='学习', exact=True).count() == 1, '学 lists 学生 and 学习 among the common words')
+    await sec.get_by_role('button', name='学生', exact=True).click()
+    await d.locator('.pp-back').wait_for(timeout=5000)  # 学生 is an HSK word now, so no "Not in your list" tag
+    check(True, 'tapping 学生 opens a nested level')
     await d.locator('.pp-back').click()
     await d.locator('.wl.top .wx-char').first.wait_for(timeout=5000)
     check(await d.locator('.pp-back').count() == 0, 'Back returns to 学校')
@@ -187,6 +188,7 @@ async def run(p, label, device):
     print(f'--- {label}')
     b = await p.chromium.launch()
     ctx = await b.new_context(**(p.devices[device] if device else {'viewport': {'width': 1280, 'height': 800}}))
+    await workbook_on(ctx)
     pg = await ctx.new_page()
     # A written definition for 朋友 (data/defs has HSK 5 words only); the shard is fixed by the code-point sum.
     shard = format(sum(ord(c) for c in '朋友') % 16, 'x')

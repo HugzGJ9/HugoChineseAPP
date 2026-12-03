@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fake_graph import FakeMicrosoft  # noqa: E402,F401
 from sandbox import dump  # noqa: E402
+from wbflag import workbook_on  # noqa: E402
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
 ORIGIN = '{0.scheme}://{0.netloc}'.format(urlsplit(U))
@@ -193,7 +194,9 @@ async def no_sideways_scroll(page):
 async def preflight(p, selector, settle=1500):
     """True when the build shows `selector` on the start page or in Settings (the Microsoft UI is hidden without a client id)."""
     b = await p.chromium.launch()
-    pg = await b.new_page()
+    _c = await b.new_context()
+    await workbook_on(_c)
+    pg = await _c.new_page()
     await pg.goto(U)
     await pg.wait_for_timeout(settle)
     found = await pg.locator(selector).count() > 0

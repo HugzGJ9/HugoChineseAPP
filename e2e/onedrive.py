@@ -10,6 +10,7 @@ Selectors follow .claude/plans/2026-11-08-connected-saving.md (WP4); adjust SEL 
 import asyncio, os, re, subprocess, sys
 from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fake_graph import FakeMicrosoft, recolour, quick_xor_hash  # noqa: E402
@@ -101,7 +102,10 @@ async def main():
             pg.on('console', lambda m: console.append(f'{who} {m.text}') if m.type == 'error' else None)
 
         pc = await b.new_context(viewport={'width': 1280, 'height': 860}, service_workers='block')
+
+        await workbook_on(pc)
         ph = await b.new_context(**p.devices['iPhone 13'], service_workers='block')
+        await workbook_on(ph)
         await prepare(pc, b); await prepare(ph, b)
         await ph.add_init_script("delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;")
         for c in (pc, ph):
@@ -185,6 +189,7 @@ async def main():
         ms2.add_workbook('Chinese words.xlsx', data, folder='Documents', item_id='FAKEITEM2')
         ms2.add_workbook('notes.docx', b'x', folder='Documents', item_id='FAKEDOC')
         c3 = await b.new_context(viewport={'width': 1280, 'height': 860}, service_workers='block')
+        await workbook_on(c3)
         await prepare(c3, b)
         await ms2.install(c3)
         p3 = await c3.new_page(); listeners(p3, 'PC2')
@@ -214,6 +219,7 @@ async def main():
         # 7. Service worker answers the sign-in return navigation with the app shell (needs the SW on, so a fresh context).
         b2 = await p.chromium.launch()
         sw = await b2.new_context(service_workers='allow')
+        await workbook_on(sw)
         pw = await sw.new_page()
         await pw.goto(U)
         await pw.wait_for_function("() => navigator.serviceWorker && navigator.serviceWorker.controller", timeout=30000)
@@ -234,7 +240,9 @@ async def preflight():
     """Skip (or fail in CI) when the build hides the Microsoft UI because MS_CLIENT_ID is empty."""
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pg = await b.new_page()
+        _c = await b.new_context()
+        await workbook_on(_c)
+        pg = await _c.new_page()
         await pg.goto(U)
         await pg.wait_for_timeout(1500)
         found = await pg.locator(SEL['signin']).count() > 0

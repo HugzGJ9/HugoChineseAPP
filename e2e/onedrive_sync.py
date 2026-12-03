@@ -9,6 +9,7 @@ Needs a build with a Microsoft client id (any value: the fake accepts all) and a
 prints SKIP and exits 0, or fails when E2E_REQUIRE_MS=1 (CI). Selectors: od_common.SEL."""
 import asyncio, os, re, sys
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from od_common import (SEL, S, U, NAME, SHEET, Checks, FakeMicrosoft, sample_workbook, blank_rows, skip, sign_in, show_words,
@@ -36,7 +37,10 @@ async def main():
             await route.abort()
 
         pc = await b.new_context(viewport={'width': 1280, 'height': 860}, service_workers='block')
+
+        await workbook_on(pc)
         ph = await b.new_context(**p.devices['iPhone 13'], service_workers='block')
+        await workbook_on(ph)
         await prepare(pc, b); await prepare(ph, b)
         await ph.add_init_script("delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;")
         for c in (pc, ph):

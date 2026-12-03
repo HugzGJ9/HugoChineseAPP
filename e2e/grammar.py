@@ -11,6 +11,7 @@ and iPhone 13:
 Synthetic workbook from make_sample.py (no personal data). Screenshots go to E2E_OUT (git-ignored)."""
 import asyncio, os, subprocess, sys
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
 S = os.environ.get('E2E_OUT', 'e2e-out').rstrip('/') + '/'
@@ -31,6 +32,7 @@ def check(ok, what):
 async def boot(p, ctx_args):
     b = await p.chromium.launch()
     ctx = await b.new_context(**ctx_args)
+    await workbook_on(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))

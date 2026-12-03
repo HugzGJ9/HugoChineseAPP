@@ -1,7 +1,7 @@
 """Perf and stability probe on the preview build: iPhone 13 emulation, CPU throttled 4x, a Hugo-sized synthetic workbook
 (make_big.py, 1,810 notes) and 8,000 review events seeded in the page. Plan 2026-11-26-boot-and-guards D10 / WP5.
 Measures, with "Try new animations" off and then on: cold and warm boot (first row, long tasks, hz:cards), the first Grammar
-visit, sheet tabs, back to a kept tab, peek, status change, word panel; each repeated PERF_RUNS times (median judged).
+visit, sheet tabs (incl. HSK 7–9 and All), back to a kept tab, peek, status change (his sheet and an HSK row), word panel, and a public-mode boot with hz:hsk; each repeated PERF_RUNS times (median judged).
 Budgets are soft (exit 0) unless PERF_STRICT=1; a flow that breaks (its target never appears) always exits 1.
 Env: HUGO_URL, E2E_OUT (perf.json), PERF_RUNS (3), PERF_STRICT, PERF_MOTION (off|on|both, default both), GITHUB_STEP_SUMMARY.
 Only a generated workbook is used (HUGO_XLSX is ignored); nothing personal is read or written."""
@@ -13,6 +13,7 @@ import sys
 import time
 
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_big import make  # noqa: E402
@@ -83,10 +84,12 @@ document.addEventListener('DOMContentLoaded', () => mo.observe(document.document
 BOOT_JS = """() => {
   const p = __first.paint ?? __first.row, lt = __lt;
   const cards = performance.getEntriesByName('hz:cards', 'measure')[0];
+  const hsk = performance.getEntriesByName('hz:hsk', 'measure')[0];
   const mx = a => Math.round(Math.max(0, ...a.map(x => x[1])));
   return { row: Math.round(__first.row), paint: Math.round(p),
     before: mx(lt.filter(x => x[0] < p)), after: mx(lt.filter(x => x[0] >= p && x[0] <= p + 2000)),
-    cards: cards ? { ms: Math.round(cards.duration), ...(cards.detail || {}) } : null };
+    cards: cards ? { ms: Math.round(cards.duration), ...(cards.detail || {}) } : null,
+    hsk: hsk ? { ms: Math.round(hsk.duration), ...(hsk.detail || {}) } : null };
 }"""
 
 SEED_JS = """async () => {
@@ -207,6 +210,9 @@ def boot_row(name, boots, limit, task_limit):
     longest = max(max(b['before'], b['after']) for b in boots)
     c = boots[-1].get('cards')
     note = ('hz:cards %dms, %s/%s cached%s' % (c['ms'], c.get('cached'), c.get('total'), ', full replay' if c.get('full') else '')) if c else 'no hz:cards'
+    h = boots[-1].get('hsk')
+    if h:
+        note += '; hz:hsk %dms (%s words)' % (h['ms'], h.get('words'))
     row = {'action': name, 'n': len(ms), 'min': min(ms), 'median': med(ms), 'max': max(ms), 'budget': limit, 'longest': longest,
            'empty': None, 'kept': None, 'note': note + '; before row %d ms, after %d ms' % (max(b['before'] for b in boots), max(b['after'] for b in boots))}
     return judge(row, limit_ms=limit, task=task_limit)
@@ -267,9 +273,11 @@ async def measure_mode(pg, cdp, motion, first_words):
             await settle(pg)
         await go_sheets(pg)
         hz = lambda sheet: "(() => { const r = %s[0]; return !!r && r.querySelector('.ql-hz').textContent === %s; })()" % (VIS_ROWS, json.dumps(first_words[sheet]))
+        # His sheets must show their first word; All and the HSK lists only need rows (their first rows are HSK words).
         tab = lambda name: ("[...document.querySelectorAll('.hs-tab')].filter(__vis).find(b => b.textContent.startsWith(%s)).click()" % json.dumps(name),
-                            "(() => { const b = [...document.querySelectorAll('.hs-tab')].filter(__vis).find(b => b.textContent.startsWith(%s)); return !!b && b.getAttribute('aria-selected') === 'true'; })() && %s" % (json.dumps(name), hz('HSK四级' if name == 'All' else name)))
-        tabs, backs, peeks, stats, panels = [], [], [], [], []
+                            "(() => { const b = [...document.querySelectorAll('.hs-tab')].filter(__vis).find(b => b.textContent.startsWith(%s)); return !!b && b.getAttribute('aria-selected') === 'true'; })() && %s"
+                            % (json.dumps(name), '%s.length > 0' % VIS_ROWS if name == 'All' or name.startswith('HSK ') else hz(name)))
+        tabs, backs, peeks, stats, panels, hsk_tabs, hsk_stats = [], [], [], [], [], [], []
         for i in range(RUNS):
             await pg.evaluate('window.scrollTo(0, 0)')
             await settle(pg, 400)
@@ -278,6 +286,17 @@ async def measure_mode(pg, cdp, motion, first_words):
                 await settle(pg)
         rows.append(judge(summarise('sheet tab', tabs, B_TAB), limit_ms=B_TAB, empty0=True))
         print('  tabs', [t['ms'] for t in tabs], flush=True)
+
+        # HSK 7–9 (5,600 rows) and All (about 12,000), switched to from HSK 1.
+        for i in range(RUNS):
+            await pg.evaluate('window.scrollTo(0, 0)')
+            for name in ('HSK 1', 'HSK 7–9', 'HSK 1', 'All'):
+                r = await run(pg, *tab(name), 'sheet tab ' + name)
+                if name in ('HSK 7–9', 'All'):
+                    hsk_tabs.append(r)
+                await settle(pg)
+        rows.append(judge(summarise('sheet tab HSK 7–9 and All', hsk_tabs, B_TAB), limit_ms=B_TAB, empty0=True))
+        print('  hsk tabs', [t['ms'] for t in hsk_tabs], flush=True)
 
         for i in range(RUNS):
             for other, sel in (('grammar', '.gr'), ('settings', '.groups')):
@@ -325,6 +344,24 @@ async def measure_mode(pg, cdp, motion, first_words):
         rows.append(judge(summarise('status apply (Mastered)', stats, B_STATUS), limit_ms=B_STATUS))
         print('  status', [t['ms'] for t in stats], flush=True)
 
+        # A status change on an HSK row (the HSK lists are about 11,000 rows on top of his sheets).
+        await run(pg, *tab('HSK 1'), 'sheet tab HSK 1')
+        await settle(pg)
+        for i in range(RUNS):
+            rid = await pick_row(pg, 600 + 300 * i, 'button.status-chip:not([aria-label$="Mastered"])')
+            if not rid:
+                broken.append('HSK status: no row to change')
+                raise RuntimeError('HSK status: no row')
+            sel = "document.getElementById(%s)" % json.dumps(rid)
+            await pg.evaluate("() => %s.querySelector('button.status-chip').click()" % sel)
+            await pg.locator('[role=menuitemradio]').first.wait_for(timeout=10000)
+            await settle(pg, 400)
+            hsk_stats.append(await run(pg, "[...document.querySelectorAll('[role=menuitemradio]')].find(e => /Mastered/.test(e.textContent)).click()",
+                                       "%s.querySelector('button.status-chip').getAttribute('aria-label') === 'Status: Mastered'" % sel, 'HSK status apply'))
+            await settle(pg, 900)
+        rows.append(judge(summarise('status apply on an HSK row', hsk_stats, B_STATUS), limit_ms=B_STATUS))
+        print('  hsk status', [t['ms'] for t in hsk_stats], flush=True)
+
         for i in range(RUNS):
             rid = await pick_row(pg, 1200, '.ql-hz .peek')
             if not rid:
@@ -346,6 +383,28 @@ async def measure_mode(pg, cdp, motion, first_words):
         if not broken:
             broken.append(str(e))
     return rows
+
+
+async def measure_public(b, p):
+    """Public mode: no workbook, no switch. Cold = a fresh browser context (nothing stored), warm = a reload of it."""
+    print('-- public mode (no workbook)', flush=True)
+    cold, warm, errs = [], [], []
+    for i in range(RUNS):
+        ctx = await b.new_context(**p.devices['iPhone 13'], bypass_csp=True, service_workers='block')
+        await ctx.add_init_script(INIT)
+        pg = await ctx.new_page()
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        cdp = await ctx.new_cdp_session(pg)
+        await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        await pg.goto(U + '#/sheets')
+        await pg.locator('.ql-row:visible').first.wait_for(timeout=60000)
+        await asyncio.sleep(2.4)
+        cold.append(await pg.evaluate(BOOT_JS))
+        print('  public cold', cold[-1], flush=True)
+        warm.append(await boot_once(pg, 'warm'))
+        print('  public warm', warm[-1], flush=True)
+        await ctx.close()
+    return [boot_row('public boot cold (first row)', cold, B_BOOT, None), boot_row('public boot warm (first row)', warm, B_BOOT_P4, B_TASK_P4)], errs
 
 
 def fmt(v):
@@ -372,6 +431,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(**p.devices['iPhone 13'], bypass_csp=True, service_workers='block')
+        await workbook_on(ctx)
         await ctx.add_init_script(INIT)
         pg = await ctx.new_page()
         errs = []
@@ -406,6 +466,13 @@ async def main():
         for motion in MODES:
             rows = await measure_mode(pg, cdp, motion, first_words)
             all_rows['motion on' if motion else 'motion off'] = rows
+        try:
+            pub_rows, pub_errs = await measure_public(b, p)
+            all_rows['public mode'] = pub_rows
+            errs.extend(pub_errs)
+        except Exception as e:  # noqa: BLE001
+            print('  public flow stopped:', e, flush=True)
+            broken.append('public mode: %s' % e)
         await b.close()
     secs = round(time.time() - t_start)
     md_all = []

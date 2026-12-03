@@ -4,6 +4,7 @@ cleared after a reload), and Answer by Choose (4 options, no field) and Flip (Sh
 Screenshots are not taken; nothing is written to E2E_OUT except the generated sample workbook."""
 import asyncio, os, re, subprocess, sys
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
 S = os.environ.get('E2E_OUT', 'e2e-out').rstrip('/') + '/'
@@ -41,6 +42,7 @@ async def boot(p, ctx_args):
     """A fresh browser with the sample workbook imported; returns (browser, page, page errors)."""
     b = await p.chromium.launch()
     ctx = await b.new_context(**ctx_args)
+    await workbook_on(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -50,6 +52,7 @@ async def boot(p, ctx_args):
     await pg.locator('input[type=file][accept*=xlsx]').first.set_input_files(XLSX)
     await pg.goto(U + '#/sheets')
     await pg.get_by_role('tab', name='HSK五级').wait_for(timeout=15000)
+    await pg.get_by_role('tab', name='HSK四级').click()
     return b, pg, errs
 
 

@@ -10,6 +10,7 @@ python3 e2e/sync.py                               # uses a synthetic workbook fr
 python3 e2e/sandbox.py                            # probe: Web Locks, onLine; sync scripts shim only what fails here
 python3 e2e/cards.py                              # Sheets › Cards: typed answers, tones, Draw, deck kept, the Wrong label
 python3 e2e/layout.py                             # phone layout, light and dark: Check in view, panel top edge, menu drags, colours
+python3 e2e/hsk.py                               # public mode: HSK lists, tabs and counts, 7-tap switch, linked row (any build; LEXICON_SAMPLE=1 is fine)
 python3 e2e/grammar.py                            # Grammar tab: 中/FR/EN titles, families, search, meaning card, underlined words, phone back
 python3 e2e/explain.py                            # word panel: section order, dictionary, characters, examples (needs LEXICON_SAMPLE=1 build)
 HUGO_XLSX=/path/to/Hugo_chinese_vocab.xlsx python3 e2e/sync.py   # or a real file
@@ -39,6 +40,18 @@ It fakes the GitHub API in memory, so nothing is sent anywhere. It exits non-zer
   the hanzi line, meaning ≥ 180 px, row ≤ 100 px) and the tab bar hides while an answer field has focus. On PC (1060, 1280, 1536 px) Sheets rows never overlap hanzi, pinyin and meaning (Py hidden, EN shown), one line when the list is wide and two lines when the sidebar leaves it narrow. In Cards, Check must move neither the card nor the dock, and the field keeps the focus after Check and Next. On a 375x812 iPhone with a
   stand-in iOS keyboard (pans at focus time like iOS, events 400 ms late, 47/34 px safe areas), tapping the field must not pan
   and the bar, card, field and buttons stay above the keyboard with nothing cut off, while it opens and once open.
+- **The workbook switch.** Without `localStorage hz.wb = 'true'` the app is in public mode: only the HSK 3.0 lists (HSK 1
+  first), tabs Sheets and Settings, no Grammar, no `#words-src`, no `#sync`, no Microsoft UI. Every script that imports the
+  sample workbook calls `await workbook_on(ctx)` (`wbflag.py`, an init script that sets the key only while it is unset)
+  right after `new_context`; so do the Microsoft preflights. His sheet tabs are now after the HSK ones: scripts click
+  their tab (`HSK四级`, `HSK五级`) before acting and never rely on All's first rows.
+- `hsk.py` (desktop 1280 and iPhone 13, public mode, no workbook) checks the tab strip (`data-tab` all, hsk:1 … hsk:7-9;
+  HSK 1 selected; 300/200/500/1000/1600/1800/5600; "HSK 7–9" loads after ready), no Grammar link and `#/grammar`,
+  `#/report` going to `#/sheets`, no `#words-src` or `#sync`, a status kept after a reload, Cards from `#/cards?sheet=hsk:2`
+  with the Wrong tag set and cleared, the panel's `.wp-hsk` "HSK 1", Review these (`&fresh=`) then one Good grade (Advanced
+  › Reviews on this device goes up by one), the 7-tap gesture on `#about-version` (six taps ask nothing, the seventh asks to
+  confirm, then Grammar, `#words-src` and `#sync` appear), the sample workbook's green 你好 showing Mastered on its HSK 1
+  row, and on the phone no sideways scroll, a search field of at least 16 px and 44 px tabs.
 - `onedrive.py` plays a computer and an iPhone 13 against a fake Microsoft (`fake_graph.py`: Playwright routes for
   login.microsoftonline.com, graph.microsoft.com and a fake `*.microsoftpersonalcontent.com` download host; PKCE checked,
   tokens and quickXorHash made up in memory). No real credentials or requests; any other Microsoft host is aborted and
@@ -77,7 +90,7 @@ It fakes the GitHub API in memory, so nothing is sent anywhere. It exits non-zer
   (default 3) is judged against the budgets: tab < 150 ms, back to a tab < 50 ms, boot first row < 1,200 ms, peek < 50 ms,
   status < 150 ms, 0 empty frames; with `hz:cards`: warm first row < 800 ms, longest boot task < 200 ms. Budgets are soft (exit 0)
   unless `PERF_STRICT=1`; a flow whose target never appears always exits 1. Writes `$E2E_OUT/perf.json` and appends a
-  markdown table to `$GITHUB_STEP_SUMMARY` when set. It ignores `HUGO_XLSX` and takes about 3 minutes.
+  markdown table to `$GITHUB_STEP_SUMMARY` when set. It also times the HSK 7–9 and All tabs, a status change on an HSK row and a public-mode boot (no workbook, cold and warm) and prints the `hz:hsk` measure. It ignores `HUGO_XLSX` and takes about 3 minutes.
 - CI runs the e2e scripts in the `e2e` job of `.github/workflows/deploy.yml`; a failure blocks the deploy.
 - `HUGO_URL` changes the app URL.
 - `E2E_OUT` changes the output folder (default `e2e-out/`). It holds screenshots and `copy-e2e.xlsx` (the workbook copy), which show

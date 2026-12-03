@@ -5,6 +5,7 @@ Screenshots and the workbook copy go to E2E_OUT (default e2e-out/, git-ignored: 
 import asyncio, base64, hashlib, io, json, re, sys, os, zipfile
 from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
+from wbflag import workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sandbox import prepare, dump  # noqa: E402
@@ -197,6 +198,7 @@ async def main():
         b = await p.chromium.launch()
         # ---------- computer ----------
         pc = await b.new_context(viewport={'width': 1280, 'height': 860}, service_workers='block')
+        await workbook_on(pc)
         await prepare(pc, b)
         await pc.add_init_script(PICKER)
         await pc.add_init_script(UNFOLD)
@@ -267,6 +269,7 @@ async def main():
         # ---------- iPhone ----------
         iphone = p.devices['iPhone 13']
         ph = await b.new_context(**iphone, service_workers='block')
+        await workbook_on(ph)
         await prepare(ph, b)
         await ph.route('https://api.github.com/**', github)
         # Safari on iPhone has no folder picker.

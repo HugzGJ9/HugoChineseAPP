@@ -38,6 +38,12 @@ async def main():
         await pg.reload()
         await pg.wait_for_selector('#root *', timeout=10000)
         check(True, 'offline reload shows the app')
+        try:
+            await pg.locator('.ql-row').first.wait_for(timeout=15000)
+            rows = await pg.locator('.ql-row').count()
+        except Exception:
+            rows = 0
+        check(rows > 10, f'offline reload still shows the HSK 1 rows ({rows})')
         await ctx.set_offline(False)
 
         # Update flow. A real update fires "controllerchange" on a page that already had a controller.
