@@ -355,11 +355,13 @@ async def measure_mode(pg, cdp, motion, first_words):
                 broken.append('HSK status: no row to change')
                 raise RuntimeError('HSK status: no row')
             sel = "document.getElementById(%s)" % json.dumps(rid)
+            word = await pg.evaluate("() => %s.querySelector('.ql-hz').textContent" % sel)
             await pg.evaluate("() => %s.querySelector('button.status-chip').click()" % sel)
             await pg.locator('[role=menuitemradio]').first.wait_for(timeout=10000)
             await settle(pg, 400)
+            # Same done-test as above: the row moves to the Mastered section (UI-5), so no visible row of that word is left unmastered.
             hsk_stats.append(await run(pg, "[...document.querySelectorAll('[role=menuitemradio]')].find(e => /Mastered/.test(e.textContent)).click()",
-                                       "%s.querySelector('button.status-chip').getAttribute('aria-label') === 'Status: Mastered'" % sel, 'HSK status apply'))
+                                       "![...document.querySelectorAll('.ql-row')].some(e => e.querySelector('.ql-hz').textContent === %s && e.querySelector('button.status-chip').getAttribute('aria-label') !== 'Status: Mastered')" % json.dumps(word), 'HSK status apply'))
             await settle(pg, 900)
         rows.append(judge(summarise('status apply on an HSK row', hsk_stats, B_STATUS), limit_ms=B_STATUS))
         print('  hsk status', [t['ms'] for t in hsk_stats], flush=True)
