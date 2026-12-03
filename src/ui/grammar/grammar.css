@@ -41,7 +41,7 @@
 .gr-row .gr-st { flex: none; display: flex; color: var(--st); }
 .gr-row .gr-st .st-icon { width: 20px; height: 20px; }
 .gr-row .cell-body { gap: 2px; }
-.gr-title { font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.gr-title { font-family: var(--hanzi); font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
 .gr-sub { font-size: var(--fs-subhead); color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-fb { margin-left: 6px; }
 .gr-tags { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
@@ -50,10 +50,10 @@
 .gr-back { display: none; align-items: center; gap: 4px; color: var(--accent); text-decoration: none; font-size: var(--fs-body); }
 .gr-back svg { width: 20px; height: 20px; }
 .gr-head { font-size: var(--fs-title3); font-weight: 600; }
-.gr-formula { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-title1); line-height: 1.35; margin: 0; }
+.gr-formula { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-family: var(--hanzi); font-size: var(--fs-title1); line-height: 1.35; margin: 0; }
 .gf-fixed { font-weight: 600; color: var(--label); }
 .gf-slot {
-  font-size: var(--fs-subhead); font-weight: 600; color: var(--label-2); padding: 2px 9px; border-radius: 8px;
+  font-size: var(--fs-subhead); font-weight: 600; color: var(--label-2); padding: 2px 9px; border-radius: var(--r-sm);
   border: 1.5px dashed var(--fill-3); background: var(--fill); letter-spacing: 0.01em;
 }
 .gf-gap { color: var(--label-3); }
@@ -79,7 +79,7 @@
 /* Previous / next point (walks the list as filtered). */
 .gr-nav { display: flex; justify-content: space-between; gap: 12px; }
 .gr-nav-a {
-  display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 6px 12px; border-radius: var(--radius-card);
+  display: flex; align-items: center; gap: 6px; min-height: 52px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
   background: var(--bg-elev); color: var(--label); text-decoration: none; max-width: 48%;
 }
 .gr-nav-a > span { display: flex; flex-direction: column; min-width: 0; }
@@ -90,7 +90,7 @@
 .gr-ex-tag { margin-left: 6px; }
 .gr-ex { display: flex; align-items: center; gap: 12px; }
 .gr-ex .cell-body { gap: 3px; }
-.gr-ex-zh { font-size: 19px; line-height: 1.4; }
+.gr-ex-zh { font-size: var(--hz-sent); line-height: var(--hz-sent-lh); font-family: var(--hanzi); }
 .gr-wrong { color: var(--wrong); text-decoration: line-through; text-decoration-thickness: 1px; }
 
 /* Phone: the list and the lesson are two pages (list at #/grammar, lesson at #/grammar/<id>). */

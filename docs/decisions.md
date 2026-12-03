@@ -167,6 +167,14 @@ dictionary list is only a fallback for words without a written definition. A wor
   it leads `--font`, `--font-display` and `--hanzi` (`--kai` is an alias). The Kai webfont is gone. Sheets has a single
   layout (status sections, swipe and long-press actions, answer fields only in Practice); no design switch. Settings ›
   Display sets the list hanzi size (S/M/L/XL, device only).
+- **UI-6. One sans hanzi font, one visual system, Lucide icons (2026-12-03).** Supersedes UI-5's font sentence (its
+  one-Sheets-design part stays). Hanzi use Noto Sans SC (= Source Han Sans SC, OFL-1.1) from
+  `@fontsource-variable/noto-sans-sc`, one variable file for weights 400 and 500, self-hosted as `Hugo Sans` with CJK
+  ranges only (`scripts/copy-font.mjs` → `public/hanzi/`); only `hanzi.css` is precached, chunks load on demand into cache
+  `hanzi-font`, and the old `fonts` cache is deleted once at boot. Latin text keeps the system font. `--kai`, `.kai`,
+  `@chinese-fonts/syst` and the dead `public/kai/` are gone. Tokens are additive (`--sp-*`, `--r-*`, `--hz-*`, `--icon*`;
+  old radius names are aliases); one `.card-surface`, `.group-h`, large title and `.pill-tabs`. Icons: Lucide through
+  `Icon` in `common.tsx` (same names; `filled` = heavier stroke). No data, sync or colour change.
 
 ## 2026-12-03 — The app is an HSK 3.0 trainer; the workbook is Hugo-only
 Sheets shows 7 HSK tabs (1–6, 7–9; new words per level, syllabus order) from the CLEC Nov 2025 exam syllabus, built from

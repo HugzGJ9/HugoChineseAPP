@@ -1,7 +1,7 @@
 /* Words, Today, Stats, Report: iOS grouped lists and clean charts. Tokens only. */
 
 /* ---- Words ---- */
-.wd.split { gap: 28px; }
+.wd.split { gap: var(--sp-6); }
 .wd .wd-row { gap: 14px; padding-top: 9px; padding-bottom: 9px; --inset: 16px; }
 .wd .wd-row.sel { background: var(--press); }
 .wd .wd-row .hz { flex: none; min-width: 2.6em; max-width: 5.5em; font-family: var(--hanzi); font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -14,7 +14,7 @@
 .wd .wd-row .dot { width: 8px; height: 8px; }
 .wd .group-h { text-transform: none; font-size: var(--fs-footnote); }
 .wd .cell-select select { font-size: var(--fs-body); }
-.wd-empty { padding: 16px; text-align: center; }
+.wd-empty { padding: var(--sp-4); text-align: center; }
 @media (min-width: 1000px) { .wd .detail { max-height: calc(100vh - 48px); overflow-y: auto; } }
 .wd-detail .panel { box-shadow: var(--shadow-card); }
 .wd-detail .panel h3 { font-size: var(--fs-footnote); font-weight: 400; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.02em; margin-top: 4px; }
@@ -22,17 +22,17 @@
 .wd-detail .group-card .status { justify-self: end; }
 
 /* ---- Today ---- */
-.td { gap: 28px; }
-.td-main { gap: 16px; }
+.td { gap: var(--sp-6); }
+.td-main { gap: var(--sp-4); }
 .td .today-figure { flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; text-align: center; }
 .td .today-figure .n { font: 700 56px / 1.05 var(--font-display); letter-spacing: -0.02em; }
 .td .today-figure .muted { font-size: var(--fs-body); }
-.counts { background: transparent; gap: 0; border-radius: var(--radius-card); background: var(--bg-elev); box-shadow: var(--shadow-card); }
+.counts { background: transparent; gap: 0; border-radius: var(--r-md); background: var(--bg-elev); box-shadow: var(--shadow-card); }
 .counts > div { position: relative; text-align: center; padding: 14px 8px; background: transparent; }
 .counts > div + div::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 0.5px solid var(--separator); }
 .counts b { font: 600 var(--fs-title1) / 1.15 var(--font-display); }
 .counts span { display: block; margin-top: 2px; font-size: var(--fs-caption); line-height: 1.25; }
-.td-start { min-height: 54px; font-size: var(--fs-body); border-radius: 14px; }
+.td-start { min-height: 54px; font-size: var(--fs-body); border-radius: var(--r-md); }
 .td-note { text-align: center; font-size: var(--fs-footnote); color: var(--label-2); }
 .td-note:empty { display: none; }
 .td .notice.ok { text-align: center; }
@@ -54,7 +54,7 @@
 .diag-text {
   margin: 0; max-height: calc(12 * 1.4em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--label-2);
-  background: var(--fill); border-radius: var(--radius-m); padding: 8px 10px; -webkit-user-select: text; user-select: text;
+  background: var(--fill); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); -webkit-user-select: text; user-select: text;
 }
 
 /* Settings › Display: hanzi size sample and choice. */

@@ -2,7 +2,7 @@ node_modules
 dist
 public/hw
 public/dict
-public/song
+public/hanzi
 public/hsk
 hsk-report
 *.local

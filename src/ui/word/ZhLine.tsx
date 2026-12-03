@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { pref, setPref } from '../../lib/db';
 import { examplePinyin, type KnownReadings } from '../../lib/lexicon';
 import { lineTokens } from '../../lib/sentence';
-import { AudioButton } from '../common';
+import { AudioButton, Icon } from '../common';
 import { useWordNav } from './nav';
 import { useVocab } from './vocab';
 import './word.css';
@@ -100,7 +100,7 @@ export function ZhBlock({
   return (
     <div className={`zb${mark ? ` ${mark === 'wrong' ? 'wx-wrong' : 'wx-right'}` : ''}`}>
       <div className="zb-zh">
-        {mark && <span className="zb-mark" aria-label={mark === 'wrong' ? 'Wrong' : 'Right'}>{mark === 'wrong' ? '✗' : '✓'} </span>}
+        {mark && <span className="zb-mark" aria-label={mark === 'wrong' ? 'Wrong' : 'Right'}><Icon name={mark === 'wrong' ? 'close' : 'check'} /></span>}
         <ZhText zh={zh} head={head} pattern={pattern} />
       </div>
       {audio && !mark && <AudioButton text={zh} label="Play sentence" />}
