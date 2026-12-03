@@ -146,11 +146,11 @@ async def open_sheet(page):
 
 
 async def status_of(page, hanzi):
-    """Text, aria-label and title of the row's status chip (the phone shows only a symbol, so they are joined)."""
+    """aria-label of the row's status chip ("Status: Mastered"). Not its visible text: that depends on whether the row is
+    painted (content-visibility) and on the swipe actions being shown."""
     await open_sheet(page)
     chip = row_of(page, hanzi).locator(SEL['chip']).first
-    return ((await chip.inner_text()).strip() + ' ' + (await chip.get_attribute('aria-label') or '') + ' '
-            + (await chip.get_attribute('title') or '')).strip()
+    return (await chip.get_attribute('aria-label') or '').strip()
 
 
 async def set_status(page, hanzi, label):

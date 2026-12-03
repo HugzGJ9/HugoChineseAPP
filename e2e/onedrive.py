@@ -70,7 +70,8 @@ async def status_of(page, hanzi):
     await page.get_by_role('tab', name=re.compile(SHEET)).click()
     row = page.locator('.sheets').get_by_text(hanzi, exact=True).last.locator(
         'xpath=ancestor::*[.//button[contains(@class,"status-chip")]][1]')
-    chip=row.locator('button.status-chip').first; return ((await chip.inner_text()).strip()+' '+(await chip.get_attribute('aria-label') or '')+' '+(await chip.get_attribute('title') or '')).strip()
+    # aria-label only: the chip's visible text depends on whether the row is painted (content-visibility, swipe actions).
+    chip=row.locator('button.status-chip').first; return (await chip.get_attribute('aria-label') or '').strip()
 
 
 async def poll_for_change(page):
