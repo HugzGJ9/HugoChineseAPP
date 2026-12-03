@@ -110,7 +110,7 @@ async def word_levels(pg, _unused, device):
         check(await d.count() == 1, 'Esc returns to level 2')
         await d.locator('.wl.top .wx-ex .zt-w:not(.head)').first.click()
         await pg.wait_for_function("() => document.querySelectorAll('.wl').length === 3")
-    await d.get_by_role('button', name='Close').click()
+    await d.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
     check(True, 'x closes the whole stack')
     if device:
@@ -129,14 +129,14 @@ async def word_levels(pg, _unused, device):
     await pg.get_by_text('朋友', exact=True).first.click()
     d = pg.locator('.pp-panel')
     href = await d.get_by_role('link', name='Details').get_attribute('href')
-    await pg.keyboard.press('Escape') if not device else await d.get_by_role('button', name='Close').click()
+    await pg.keyboard.press('Escape') if not device else await d.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
     await pg.goto(U + href)
     await pg.locator('.wx .zt-w').first.wait_for(timeout=10000)
     await pg.locator('.wx .zt-w').first.click()
     await pg.locator('.pp-panel').wait_for(timeout=5000)
     check(True, 'Words page: tapping a word in its examples opens a sheet')
-    await pg.get_by_role('button', name='Close').click()
+    await pg.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
     check('#/words/' in pg.url, 'Words page: x returns to the page')
 
@@ -169,7 +169,7 @@ async def characters(pg, device):
         box = await d.locator('.wl.top .wx-char-zh').first.bounding_box()
         check(box['height'] >= 44 and box['width'] >= 44, 'character button is at least 44 px')
     check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'no horizontal scroll with Characters')
-    await d.get_by_role('button', name='Close').click()
+    await d.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
     # A single character: no Characters heading, only Words with 好 and his 你好.
     await pg.get_by_role('tab', name='HSK四级').click()
@@ -180,7 +180,7 @@ async def characters(pg, device):
     await sec.wait_for(timeout=8000)
     check(await d.get_by_role('heading', name='Characters', exact=True).count() == 0, '好: no Characters heading')
     check(await sec.get_by_role('button', name='你好').count() == 1, '好: Words with 好 has his 你好 chip')
-    await d.get_by_role('button', name='Close').click()
+    await d.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
 
 
@@ -275,7 +275,7 @@ async def run(p, label, device):
     await d.locator('.pp-back').wait_for(timeout=5000)
     check(await d.locator('.wl').count() == 2, 'tapping a similar word opens a nested level')
     await d.locator('.pp-back').click()
-    await pg.keyboard.press('Escape') if not device else await d.get_by_role('button', name='Close').click()
+    await pg.keyboard.press('Escape') if not device else await d.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
 
     # A word whose meaning says "colloquial": crown next to the pinyin in the title.
@@ -283,7 +283,7 @@ async def run(p, label, device):
     c = pg.get_by_role('dialog', name='聊天')
     await c.wait_for(timeout=10000)
     check(await c.locator('.wp-title').get_by_role('img', name='Colloquial (口语)').count() == 1, '聊天 (meaning says colloquial): crown in the title')
-    await pg.keyboard.press('Escape') if not device else await c.get_by_role('button', name='Close').click()
+    await pg.keyboard.press('Escape') if not device else await c.get_by_role('button', name='Close', exact=True).click()
     await pg.locator('.pp-panel').wait_for(state='detached')
 
     await word_levels(pg, None, device)
