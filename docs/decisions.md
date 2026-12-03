@@ -162,3 +162,10 @@ Near-synonyms come from `data/similar/*.tsv` (written per word, with a line sayi
 an additive `s` field. Matching dictionary glosses gave unrelated or wrong-reading words (造成 → 使得 "usable", 创造), so the
 dictionary list is only a fallback for words without a written definition. A word with no true near-synonym gets no line.
 
+
+## 2026-12-03 — The app is an HSK 3.0 trainer; the workbook is Hugo-only
+Sheets shows 7 HSK tabs (1–6, 7–9; new words per level, syllabus order) from the CLEC Nov 2025 exam syllabus, built from
+the pinned harukicoder/hsk30 extraction into `public/hsk/v1/` (hash and per-level counts checked; credit in NOTICE and
+About). Workbook import, sync, Microsoft, the PC copy and Grammar sit behind the device-only `hz.wb` switch (on by itself
+where his data exists; 7 taps on the About version row). One status per word: HSK rows share ids `v:hanzi|toneless` with
+his notes. No Dexie or sync format change. HSK words get FSRS cards only once sent to reviews.
