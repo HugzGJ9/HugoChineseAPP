@@ -55,10 +55,12 @@ def make(path, hsk4=570, hsk5=1200, grammar=40):
     ws.title = 'HSK四级'
     ws.append(HEAD)
     first = {}
+    make.words = {'HSK四级': [], 'HSK五级': []}  # every word per sheet (perf.py: Sheets sorts rows into status sections)
     for i in range(1, hsk4 + 1):
         h, p, e = pair(*pairs[i - 1])
         ws.append([i, h, p, e])
         first.setdefault('HSK四级', h)
+        make.words['HSK四级'].append(h)
         f = FILLS4[(i - 1) % len(FILLS4)]
         if f:
             for col in (1, 2):
@@ -69,6 +71,7 @@ def make(path, hsk4=570, hsk5=1200, grammar=40):
         h, p, e = pair(*pairs[hsk4 + i - 1])
         w5.append([i, h, p, e])
         first.setdefault('HSK五级', h)
+        make.words['HSK五级'].append(h)
         f = FILLS5[(i - 1) % len(FILLS5)]
         if f:
             for col in range(1, 5):
