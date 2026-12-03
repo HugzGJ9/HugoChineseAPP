@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAppPick } from '../lib/store';
 import { pref, setPref } from '../lib/db';
 import { chineseVoices, setVoice, speak, speechAvailable } from '../lib/speech';
-import { Cell, formatAgo, Icon, Row, Section, TopBar } from './common';
+import { Cell, formatAgo, Icon, Row, Section, Segmented, TopBar } from './common';
+import { HANZI_SIZES, hanziSize, setHanziSize, type HanziSize } from './hanziSize';
 import { FileImportButton } from './Today';
 import { SourceSettings } from './Setup';
 import { SettingsAdvanced } from './SettingsAdvanced';
@@ -40,11 +41,40 @@ function SettingsMain() {
 
         <AudioSettings />
 
+        <DisplaySettings />
+
         <Section>
           <Row href="#/settings/advanced" icon="settings" iconBg="var(--badge-gray)" label="Advanced" />
         </Section>
       </div>
     </div>
+  );
+}
+
+/** Hanzi size of the Sheets list, with a live sample in the app's hanzi font. */
+function DisplaySettings() {
+  const [size, setSize] = useState<HanziSize>(hanziSize);
+  const px = HANZI_SIZES.find((s) => s.value === size)?.px ?? 32;
+  return (
+    <Section title="Display" footer="Size of the hanzi in the Sheets list on this device.">
+      <div className="cell cell-col">
+        <div className="cell-line">
+          <span className="cell-label" id="hzsize-l">
+            Hanzi size
+          </span>
+          <span className="hz-sample" lang="zh-CN" style={{ fontSize: `${px}px` }} aria-hidden="true">
+            汉字
+          </span>
+        </div>
+        <Segmented
+          label="Hanzi size"
+          className="hz-size-seg"
+          value={size}
+          onChange={(v) => (setSize(v), setHanziSize(v))}
+          options={HANZI_SIZES.map((s) => ({ value: s.value, label: s.label, title: `${s.px} px` }))}
+        />
+      </div>
+    </Section>
   );
 }
 

@@ -36,9 +36,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json,webmanifest}'],
-        globIgnores: ['hw/**', 'dict/**', 'kai/*.woff2'], // kai/kai.css (223 KB, mostly unicode-range text) is precached so the link in index.html works offline; the 315 font chunks load on demand
+        globIgnores: ['hw/**', 'dict/**', 'song/*.woff2'], // song/song.css (unicode-range text) is precached so the link in index.html works offline; the 383 font chunks load on demand
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        navigateFallbackDenylist: [/\/hw\//, /\/dict\//, /\/kai\//],
+        navigateFallbackDenylist: [/\/hw\//, /\/dict\//, /\/song\//],
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
@@ -53,9 +53,9 @@ export default defineConfig({
             options: { cacheName: 'dictionary' },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/kai/'),
+            urlPattern: ({ url }) => url.pathname.includes('/song/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'fonts', expiration: { maxEntries: 400 } },
+            options: { cacheName: 'fonts', expiration: { maxEntries: 450 } },
           },
         ],
       },

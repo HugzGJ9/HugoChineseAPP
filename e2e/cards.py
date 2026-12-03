@@ -226,7 +226,7 @@ async def tones_draw_wrong(p, name, ctx_args):
             else:
                 await pg.get_by_role('button', name='少', exact=True).first.click()
                 await pg.get_by_role('link', name='Practise this word').click()
-    wrong_tag = pg.locator('.hs-wrong')
+    wrong_tag = pg.locator('.hs-x')
 
     async def to_shao():
         """Open Cards on 少 shǎo (row pencil, or the word panel on phones) with pinyin answers."""
@@ -271,7 +271,7 @@ async def tones_draw_wrong(p, name, ctx_args):
     await tab.click()
     await wrong_tag.first.wait_for()
     check(await wrong_tag.count() == 1, 'the row of 少 has the Wrong tag')
-    check(await pg.locator('.hs-wrong').get_attribute('aria-label') == 'Wrong: 少. Tap to clear', 'the tag is on 少')
+    check(await pg.locator('.hs-x').get_attribute('aria-label') == 'Wrong: 少. Tap to clear', 'the tag is on 少')
     await pg.locator('.hs-filter').click()
     item = pg.get_by_role('menuitemradio', name=re.compile('^Wrong'))
     check((await item.locator('.mn-count').inner_text()).strip() == '1', 'Wrong filter count is 1')

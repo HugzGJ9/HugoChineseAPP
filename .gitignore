@@ -2,7 +2,7 @@ node_modules
 dist
 public/hw
 public/dict
-public/kai
+public/song
 *.local
 .DS_Store
 # never commit personal data
