@@ -82,7 +82,7 @@ async def answer_type(pg, label):
     await pg.get_by_role('button', name='Cards settings').click()
     dlg = pg.get_by_role('dialog', name='Cards settings')
     await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
-    await dlg.get_by_role('button', name='Close').click()
+    await dlg.get_by_role('button', name='Close', exact=True).click()
     await dlg.wait_for(state='hidden')
     await pg.wait_for_timeout(300)
 
@@ -102,7 +102,7 @@ async def cards_checks(pg, word):
         await pg.get_by_role('button', name='Cards settings').click()
         dlg = pg.get_by_role('dialog', name='Cards settings')
         await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
-        await dlg.get_by_role('button', name='Close').click()
+        await dlg.get_by_role('button', name='Close', exact=True).click()
         await dlg.wait_for(state='hidden')
         await pg.wait_for_timeout(300)
         if label == 'Draw':
@@ -138,7 +138,7 @@ async def cards_checks(pg, word):
     check(await pg.evaluate("document.activeElement?.classList.contains('qk-input')"), 'Cards: the field keeps the focus after Check')
     await pg.get_by_role('button', name='Next').click()
     check(await pg.evaluate("document.activeElement?.classList.contains('qk-input')"), 'Cards: the field keeps the focus after Next')
-    await pg.get_by_role('button', name='Close').first.click()
+    await pg.get_by_role('button', name='Close', exact=True).first.click()
     await pg.get_by_role('tab', name='HSK五级').wait_for()
 
 
@@ -178,7 +178,7 @@ async def sheets_checks(pg, ctx, word):
         await pg.wait_for_timeout(700)
         box = await dlg.bounding_box()
         tops.append((name, box['y']))
-        await dlg.get_by_role('button', name='Close').first.click()
+        await dlg.get_by_role('button', name='Close', exact=True).first.click()
         await dlg.wait_for(state='hidden')
     check(abs(tops[0][1] - tops[1][1]) < 1, f'word panel top edge {tops[0][1]:.1f} ({tops[0][0]}) = {tops[1][1]:.1f} ({tops[1][0]})')
 

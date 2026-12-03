@@ -61,7 +61,7 @@ async def answer_with(pg, label):
     await pg.get_by_role('button', name='Cards settings').click()
     dlg = pg.get_by_role('dialog', name='Cards settings')
     await dlg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^' + label + ' from')).click()
-    await dlg.get_by_role('button', name='Close').click()
+    await dlg.get_by_role('button', name='Close', exact=True).click()
     await dlg.wait_for(state='hidden')
 
 
@@ -81,7 +81,7 @@ async def main_flow(p, name, ctx_args):
     count = pg.locator('.qk-count')
     total = int(re.search(r'/ (\d+)', await count.inner_text()).group(1))
     check(total > 3, f'deck of {total} words')
-    check(await pg.get_by_role('button', name='Close').count() >= 1, 'Close button in the top bar')
+    check(await pg.get_by_role('button', name='Close', exact=True).count() >= 1, 'Close button in the top bar')
 
     # Hanzi is the default answer type: nothing but the box and the buttons.
     check(await pg.get_by_text('Knew it').count() == 0, 'no "Knew it" button')
@@ -127,7 +127,7 @@ async def main_flow(p, name, ctx_args):
     check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'no sideways scroll after Check')
 
     # Leave on the verdict (Close → Sheets) and open Cards again; then a reload.
-    await pg.get_by_role('button', name='Close').first.click()
+    await pg.get_by_role('button', name='Close', exact=True).first.click()
     await pg.get_by_role('tab', name='HSK五级').wait_for()
     check(pg.url.endswith('#/sheets'), 'Close returns to Sheets')
     await open_cards(pg)
@@ -140,7 +140,7 @@ async def main_flow(p, name, ctx_args):
     await pg.get_by_role('button', name='Cards settings').click()
     pressed = await pg.get_by_role('group', name='Study').get_by_role('button', name=re.compile('^Pinyin from')).get_attribute('aria-pressed')
     check(pressed == 'true', 'answer choice kept')
-    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close').click()
+    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close', exact=True).click()
     await pg.reload()
     await pg.get_by_text(f'3 / {total}').wait_for(timeout=10000)
     check(True, f'after reload: 3 / {total}')
@@ -192,14 +192,14 @@ async def main_flow(p, name, ctx_args):
     await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name=re.compile('Shuffle')).click()
     check(bool(await pg.evaluate("localStorage.getItem('hz.qm.seed')")), 'shuffle seed stored')
     await pg.get_by_text(f'1 / {total}').wait_for()
-    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close').click()
+    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close', exact=True).click()
     await pg.reload()
     await pg.get_by_text(f'1 / {total}').wait_for(timeout=10000)
     await pg.get_by_role('button', name='Cards settings').click()
     check(await pg.get_by_role('button', name='Sheet order').count() == 1, 'shuffle kept after reload')
     await pg.get_by_role('button', name='Sheet order').click()
     await pg.get_by_text(f'1 / {total}').wait_for()
-    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close').click()
+    await pg.get_by_role('dialog', name='Cards settings').get_by_role('button', name='Close', exact=True).click()
     for _ in range(total):
         sa = pg.get_by_role('button', name='Show answer')
         if not await sa.count():
@@ -269,7 +269,7 @@ async def tones_draw_wrong(p, name, ctx_args):
     await answer_with(pg, 'Pinyin')
 
     # Back in Sheets: the tag on the row, the count in the Wrong filter, then clear it.
-    await pg.get_by_role('button', name='Close').first.click()
+    await pg.get_by_role('button', name='Close', exact=True).first.click()
     await tab.wait_for()
     await tab.click()
     await wrong_tag.first.wait_for()
@@ -309,7 +309,7 @@ async def answer_by(p, name, args):
     await pg.get_by_role('button', name='Cards settings').click()
     dlg = pg.get_by_role('dialog', name='Cards settings')
     await dlg.get_by_role('group', name='Answer by').get_by_role('button', name='Choose', exact=True).click()
-    await dlg.get_by_role('button', name='Close').click()
+    await dlg.get_by_role('button', name='Close', exact=True).click()
     await dlg.wait_for(state='hidden')
     opts = pg.locator('.qk-choice')
     await opts.first.wait_for()
@@ -332,7 +332,7 @@ async def answer_by(p, name, args):
     # Flip
     await pg.get_by_role('button', name='Cards settings').click()
     await dlg.get_by_role('group', name='Answer by').get_by_role('button', name='Flip', exact=True).click()
-    await dlg.get_by_role('button', name='Close').click()
+    await dlg.get_by_role('button', name='Close', exact=True).click()
     await dlg.wait_for(state='hidden')
     await answer_with(pg, 'Pinyin')
     check(await pg.locator('.qk-py .qk-hide').count() == 1, 'Flip: pinyin hidden before Show answer')
