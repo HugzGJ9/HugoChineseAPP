@@ -3,9 +3,9 @@
 
 /* Header: big hanzi with its pinyin, audio, close. */
 .wp .pp-title { display: block; }
-.wp-title { display: flex; align-items: baseline; gap: 2px 12px; flex-wrap: wrap; min-width: 0; }
-.wp-hz { font-size: var(--fs-large); line-height: 1.15; font-weight: 500; letter-spacing: 0.02em; }
-.wp-py { font-size: var(--fs-title3); font-weight: 500; }
+.wp-title { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
+.wp-hz { font-family: var(--hanzi); font-size: var(--hz-head); line-height: 1.1; font-weight: var(--hz-w-open); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.wp-py { font-size: var(--fs-title3); font-weight: 500; color: var(--py-colour); line-height: 1.25; }
 .wp .pp-head .icon-btn { color: var(--accent); }
 .wp-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .seg.wp-tabs { flex: 1 1 auto; display: flex; }
@@ -17,20 +17,20 @@
 .wp-details { text-transform: none; letter-spacing: 0; font-size: var(--fs-subhead); color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
 
 /* Explain view: groups */
-.wx { display: flex; flex-direction: column; gap: 24px; min-width: 0; text-align: left; }
+.wx { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; text-align: left; }
 .wx-sec { display: flex; flex-direction: column; min-width: 0; }
 .wx-h, .wx-sech {
-  margin: 0 0 7px; padding: 0 16px; font: 400 var(--fs-footnote) / 1.3 var(--font); color: var(--label-2);
+  margin: 0 0 var(--sp-2); padding: 0 var(--sp-4); font: 400 var(--fs-footnote) / 1.3 var(--font); color: var(--label-2);
   text-transform: uppercase; letter-spacing: 0.02em;
 }
-.wx-sech { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; padding-right: 0; }
+.wx-sech { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-1); padding-right: 0; }
 .wx-sech .wx-h { margin: 0; padding: 0; }
 .wx-card {
-  margin: 0; padding: 0; list-style: none; background: var(--bg-elev); border-radius: var(--radius-card); overflow: hidden;
+  margin: 0; padding: 0; list-style: none; background: var(--bg-elev); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden;
   min-width: 0; font-size: var(--fs-body); line-height: 1.38;
 }
 @media (prefers-color-scheme: dark) { .wx-card { background: var(--bg-elev-2); } }
-.wx-pad { padding: 12px 16px; }
+.wx-pad { padding: var(--sp-3) var(--sp-4); }
 .wx-dim { color: var(--label-2); }
 .wx-mine { font-size: var(--fs-body); }
 .wx-row { position: relative; display: block; padding: 11px 16px; min-width: 0; }
@@ -49,20 +49,20 @@
   display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; border: 0; background: none;
   color: var(--accent); font-size: var(--fs-body); text-align: left; cursor: pointer;
 }
-.wx-action svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.wx-action svg { width: 18px; height: 18px; }
 .wx-action:active { background: var(--press); }
 .wx-label { font-size: var(--fs-footnote); color: var(--label-2); }
 .wx-measure { display: flex; flex-direction: column; gap: 8px; }
 .wx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .wx-chip {
-  display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 5px 12px; border-radius: 999px; background: var(--fill);
+  display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 5px var(--sp-3); border-radius: var(--r-pill); background: var(--fill);
   font-size: var(--fs-subhead);
 }
 .wx-chip .zh { font-size: var(--fs-body); }
 .wx-other { padding: 0; }
 .wx-other > summary { gap: 8px; padding: 0 16px; color: var(--label); font-weight: 400; }
 .wx-other > summary:active { background: var(--press); }
-.wx-chev { width: 16px; height: 16px; color: var(--placeholder); stroke-width: 2.4; transition: transform 0.2s var(--ease); }
+.wx-chev { width: 16px; height: 16px; color: var(--placeholder); transition: transform 0.2s var(--ease); }
 .wx-other[open] .wx-chev { transform: rotate(90deg); }
 .wx-other > .wx-reading { padding: 4px 16px 12px; }
 
@@ -84,8 +84,7 @@
 .zb-tr { grid-area: tr; padding-right: 8px; }
 .zb > .wx-src { grid-area: x; justify-self: start; }
 .zb-mark { font-weight: 600; }
-.zt { font-size: var(--fs-body); line-height: 1.7; overflow-wrap: anywhere; }
-@media (pointer: coarse) { .zt { font-size: 18px; } }
+.zt { font-family: var(--hanzi); font-size: var(--hz-sent); line-height: var(--hz-sent-lh); overflow-wrap: anywhere; }
 .zt-w { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 4px; }
 .zt-w.mine { text-decoration: underline; text-decoration-color: var(--st); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .zt-w.mine.st-new { text-decoration-color: var(--fill-3); }
@@ -95,11 +94,11 @@
 .wx-py { font-size: var(--fs-subhead); color: var(--label-2); line-height: 1.4; }
 .wx-tr { font-size: var(--fs-subhead); color: var(--label-2); line-height: 1.38; }
 .wx-src {
-  display: inline-flex; align-items: center; gap: 3px; min-height: 36px; padding: 0 8px 0 0; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 3px; min-height: 36px; padding: 0 8px 0 0; border-radius: var(--r-pill);
   font-size: var(--fs-caption); color: var(--label-3);
   text-decoration: underline; text-underline-offset: 2px; /* ink link: the underline marks it */
 }
-.wx-src svg { width: 11px; height: 11px; stroke-width: 2; }
+.wx-src svg { width: 12px; height: 12px; }
 .wx-src:active { background: var(--fill); }
 @media (pointer: coarse) { .wx-src { min-height: 44px; margin: -4px 0 -6px; } }
 .wx-word { display: inline-flex; align-items: baseline; gap: 6px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--label); font-size: var(--fs-body); }
@@ -123,13 +122,13 @@ button.wx-chip:active { background: var(--fill-3); }
 .wp-id { font-size: var(--fs-footnote); font-weight: 400; color: var(--label-3); font-variant-numeric: tabular-nums; }
 
 /* Word tapped in a grammar sentence (SentenceWord.tsx): the sentence with the word highlighted, tap to widen/narrow. */
-.sw-strip { display: flex; flex-wrap: wrap; gap: 2px 0; padding: 4px 0 0; font-size: 22px; line-height: 1.5; }
+.sw-strip { display: flex; flex-wrap: wrap; gap: 2px 0; padding: var(--sp-1) 0 0; font-family: var(--hanzi); font-size: var(--hz-sent); line-height: var(--hz-sent-lh); }
 .sw-c { font: inherit; color: var(--label-2); background: none; border: 0; margin: 0; padding: 2px 3px; min-width: 30px; min-height: 40px; cursor: pointer; }
 .sw-c.punct { color: var(--label-3); min-width: 0; padding: 2px 1px; cursor: default; display: inline-flex; align-items: center; }
 .sw-c.on { color: var(--label); background: var(--accent-tint); font-weight: 600; }
-.sw-c.on.first { border-radius: 8px 0 0 8px; }
-.sw-c.on.last { border-radius: 0 8px 8px 0; }
-.sw-c.on.first.last { border-radius: 8px; }
+.sw-c.on.first { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.sw-c.on.last { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.sw-c.on.first.last { border-radius: var(--r-sm); }
 .sw-c:active { opacity: 0.6; }
 .sw-hint { margin: 2px 0 0; font-size: var(--fs-footnote); color: var(--label-2); }
 .sw-tag { flex: 1 1 auto; min-width: 0; font-size: var(--fs-subhead); color: var(--label-2); }
@@ -141,8 +140,8 @@ button.wx-chip:active { background: var(--fill-3); }
 /* Characters and Words with X (plan 2026-11-23 D7, D8) */
 .wx-char { display: flex; align-items: center; gap: 14px; min-height: 56px; }
 .wx-char-zh {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-m);
-  background: var(--fill); color: var(--label); font-size: 26px; line-height: 1; cursor: pointer;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-md);
+  background: var(--fill); color: var(--label); font-family: var(--hanzi); font-size: 26px; line-height: 1; cursor: pointer;
 }
 .wx-char-zh:active { background: var(--fill-3); }
 .wx-char-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

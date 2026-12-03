@@ -36,9 +36,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json,webmanifest}'],
-        globIgnores: ['hw/**', 'dict/**', 'song/*.woff2'], // song/song.css (unicode-range text) is precached so the link in index.html works offline; the 383 font chunks load on demand
+        globIgnores: ['hw/**', 'dict/**', 'hanzi/*.woff2'], // hanzi/hanzi.css (unicode-range text) is precached so the link in index.html works offline; the font chunks load on demand
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        navigateFallbackDenylist: [/\/hw\//, /\/dict\//, /\/song\//],
+        navigateFallbackDenylist: [/\/hw\//, /\/dict\//, /\/hanzi\//],
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
@@ -53,9 +53,9 @@ export default defineConfig({
             options: { cacheName: 'dictionary' },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/song/'),
+            urlPattern: ({ url }) => url.pathname.includes('/hanzi/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'fonts', expiration: { maxEntries: 450 } },
+            options: { cacheName: 'hanzi-font', expiration: { maxEntries: 120 } },
           },
         ],
       },

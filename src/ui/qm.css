@@ -5,7 +5,7 @@
 .ql-bar { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; min-width: 0; }
 .ql-chip {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; min-width: 44px; padding: 0 12px;
-  border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; /* on = solid ink */
+  border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); white-space: nowrap; /* on = solid ink */
   font-size: var(--fs-subhead); font-weight: 600; -webkit-user-select: none; user-select: none;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
@@ -23,7 +23,7 @@
 
 /* The list card */
 .ql {
-  display: flex; flex-direction: column; background: var(--bg-elev); border-radius: var(--radius-card); overflow: hidden;
+  display: flex; flex-direction: column; background: var(--bg-elev); border-radius: var(--r-md); overflow: hidden;
   box-shadow: var(--shadow-card);
 }
 .ql-row {
@@ -49,7 +49,7 @@
 }
 .ql-trail { display: flex; align-items: center; gap: 0; }
 .ql-trail .icon-btn { color: var(--label-3); }
-.ql-trail .icon-btn svg { width: 22px; height: 22px; }
+.ql-trail .icon-btn svg { width: var(--icon-lg); height: var(--icon-lg); }
 
 /* Status: a short coloured bar on the leading edge (the colours come from status.css .st-*) */
 .ql-row.st-studying::after, .ql-row.st-notknown::after, .ql-row.st-mastered::after {
@@ -64,7 +64,7 @@
   color: var(--label); text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none;
 }
 .ql-cell:focus-visible { outline-offset: -2px; }
-.ql-hz { font-family: var(--hanzi); font-size: 22px; line-height: 1.25; font-weight: 400; overflow-wrap: anywhere; }
+.ql-hz { font-family: var(--hanzi); font-size: 22px; line-height: 1.25; font-weight: var(--hz-w); overflow-wrap: anywhere; }
 .ql-py { flex: 1 1 auto; font-size: var(--fs-subhead); line-height: 1.3; }
 .ql-py .pinyin { font-weight: 500; }
 .ql-mn { width: 100%; min-height: 26px; padding-bottom: 4px; font-size: var(--fs-subhead); line-height: 1.33; color: var(--label-2); }
@@ -74,7 +74,7 @@
 .ql-row.nopy .ql-top { column-gap: 0; }
 
 /* Hidden layer: a rounded placeholder the size of the text it hides */
-.ql-hide { display: inline-block; flex: none; border-radius: 6px; background: var(--fill-3); }
+.ql-hide { display: inline-block; flex: none; border-radius: var(--r-sm); background: var(--fill-3); }
 .ql-hz .ql-hide { width: 58px; height: 26px; }
 .ql-py .ql-hide { width: 72px; height: 18px; }
 .ql-mn .ql-hide { width: min(160px, 70%); height: 16px; }
@@ -104,11 +104,11 @@
 .ql-sub .ql-mn { flex: 1 1 0; width: auto; }
 .ql-answer { flex: none; width: 112px; padding-right: 8px; }
 .ql-ans {
-  position: relative; display: block; border-radius: 8px; background: var(--fill); border: 1px solid transparent;
+  position: relative; display: block; border-radius: var(--r-sm); background: var(--fill); border: 1px solid transparent;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .ql-ans input {
-  display: block; width: 100%; min-height: 36px; margin: 0; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;
+  display: block; width: 100%; min-height: 36px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: transparent;
   color: var(--label); font: inherit; font-size: 16px; line-height: 1.25; text-overflow: ellipsis;
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
   scroll-margin-top: var(--ql-top, 120px); scroll-margin-bottom: calc(var(--kb, 0px) + 24px); /* the tab bar hides while typing */
@@ -119,7 +119,8 @@
 .ql-ans.right { background: var(--green-tint); border-color: var(--green); }
 .ql-ans.wrong { background: var(--wrong-tint); border-color: var(--wrong); }
 .ql-ans.right input, .ql-ans.wrong input { padding-right: 24px; }
-.ql-ans-mark { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); font-size: 15px; font-weight: 700; line-height: 1; pointer-events: none; }
+.ql-ans-mark { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: inline-flex; line-height: 1; pointer-events: none; }
+.ql-ans-mark svg { width: 16px; height: 16px; stroke-width: 2.5; }
 .ql-ans.right .ql-ans-mark { color: var(--green); }
 .ql-ans.wrong .ql-ans-mark { color: var(--wrong); }
 @media (pointer: coarse) { .ql-ans input { min-height: 44px; } }

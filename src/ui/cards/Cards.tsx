@@ -632,10 +632,10 @@ function Round({
           ) : draw ? (
             <>
               <button key="outline" type="button" className="btn grow qk-tool" aria-pressed={guided} aria-label="Outline" title={guided ? 'Outline on: tracing, not recorded' : 'Outline off: from memory'} onClick={chooseOutline}>
-                <OutlineIcon />
+                <Icon name="outline" />
               </button>
               <button key="reveal" type="button" className="btn grow qk-tool" aria-label="Show answer" title="Show answer" onClick={reveal}>
-                <EyeIcon />
+                <Icon name="eye" />
               </button>
               {scratchBtn}
             </>
@@ -720,22 +720,5 @@ function DrawArea({ note, guided, done, onDone }: { note: Note; guided: boolean;
       {side >= 100 && !done && <WritePad word={note.hanzi} guided={guided} size={side} bare onDone={onDone} />}
       {done && dim.h > 0 && <StrokeAnimation word={note.hanzi} size={anim} />}
     </div>
-  );
-}
-
-function OutlineIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="4" width="16" height="16" rx="3" strokeDasharray="3 3" />
-      <path d="M8 9h8M12 9v7M9 16h6" />
-    </svg>
-  );
-}
-function EyeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="icon" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
   );
 }

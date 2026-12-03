@@ -18,7 +18,7 @@ html.no-pan, html.no-pan body { overflow: hidden; overscroll-behavior: none; }
 .qk-caption { flex: none; margin: 0; text-align: center; font-size: var(--fs-footnote); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Typing: the caption gives its line to the card (on focus, before the keyboard arrives). */
 .cd:has(.qk-input:focus) .qk-caption, html.kb-open .cd .qk-caption { display: none; }
-.qk-empty { padding: 32px 16px; border-radius: var(--radius-card); background: var(--bg-elev); color: var(--label-2); text-align: center; }
+.qk-empty { padding: var(--sp-8) var(--sp-4); border-radius: var(--r-md); background: var(--bg-elev); color: var(--label-2); text-align: center; }
 .qk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Card: at the top, filling the free space; its content is sized from that space (container units), so it shrinks
@@ -26,27 +26,26 @@ html.no-pan, html.no-pan body { overflow: hidden; overscroll-behavior: none; }
 .qk-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; container-type: size; }
 .qk-card {
   position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center;
-  padding: clamp(8px, 5cqh, 22px) 16px; border-radius: 20px; background: var(--bg-elev); overflow: hidden;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  padding: clamp(8px, 5cqh, 22px) 16px; border-radius: var(--r-lg); background: var(--bg-elev); overflow: hidden;
+  box-shadow: var(--shadow-card);
   -webkit-user-select: none; user-select: none;
 }
 /* Centred, but never cut at the top: auto margins centre while there is room and fall back to the top edge. */
 .qk-face { display: flex; flex-direction: column; align-items: center; gap: clamp(0px, 1.6cqh, 8px); margin: auto 0; max-width: 100%; }
 .qk-card.draw { padding-top: 16px; }
 .qk-card.draw .qk-face { margin: 0; flex: none; }
-@media (prefers-color-scheme: dark) { .qk-card { box-shadow: none; } }
 .qk-cell {
   display: flex; align-items: center; justify-content: center; flex: none; min-width: 88px; min-height: min(44px, 13cqh); max-width: 100%; padding: 2px 8px;
   border: 0; border-radius: var(--radius-m); background: none; color: var(--label); text-align: center; cursor: pointer;
 }
-.qk-hz { font-family: var(--kai); font-size: clamp(34px, 24cqh, 72px); line-height: 1.12; overflow-wrap: anywhere; }
+.qk-hz { font-family: var(--hanzi); font-weight: var(--hz-w-open); font-size: clamp(34px, 24cqh, 72px); line-height: 1.12; overflow-wrap: anywhere; }
 .qk-py { font-size: clamp(17px, 8cqh, var(--fs-title2)); }
 .qk-mn { font-size: var(--fs-body); color: var(--label-2); line-height: 1.35; max-width: 34ch; }
 @container (max-height: 200px) { .qk-mn { font-size: var(--fs-subhead); line-height: 1.25; } }
 .qk-in { animation: qk-fade 0.2s ease-out; }
 @keyframes qk-fade { from { opacity: 0; } }
-.qk-hide { display: inline-block; border-radius: 8px; background: var(--fill-3); }
-.qk-hz .qk-hide { width: 1.78em; height: 1.12em; border-radius: 12px; } /* = the hanzi's line box: revealing does not resize the card */
+.qk-hide { display: inline-block; border-radius: var(--r-sm); background: var(--fill-3); }
+.qk-hz .qk-hide { width: 1.78em; height: 1.12em; border-radius: var(--r-md); } /* = the hanzi's line box: revealing does not resize the card */
 .qk-py .qk-hide { width: 96px; height: 1em; }
 .qk-mn .qk-hide { width: 168px; height: 18px; }
 .qk-cell:active .qk-hide { opacity: 0.6; }
@@ -72,7 +71,7 @@ html.no-pan, html.no-pan body { overflow: hidden; overscroll-behavior: none; }
 }
 .qk-field { position: relative; }
 .qk-input {
-  width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--radius-card);
+  width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--r-md);
   background: var(--bg-elev); color: var(--label); font-size: max(16px, var(--fs-title3)); text-align: center; /* ≥16px: no zoom on iPhone */
 }
 html.kb-open .qk-input { min-height: 48px; }
@@ -101,7 +100,7 @@ html.kb-open .qk-actions .btn { min-height: 46px; }
 .qk-choices.grid { grid-template-columns: 1fr 1fr; }
 .qk-choice {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 8px 12px;
-  border: 0; border-radius: var(--radius-card); background: var(--bg-elev); color: var(--label); text-align: center; cursor: pointer;
+  border: 0; border-radius: var(--r-md); background: var(--bg-elev); color: var(--label); text-align: center; cursor: pointer;
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 .qk-choices.list .qk-choice { min-height: 50px; justify-content: space-between; text-align: left; }
@@ -113,26 +112,26 @@ html.kb-open .qk-actions .btn { min-height: 46px; }
 .qk-choice:disabled { cursor: default; }
 .qk-choices.grid .qk-verdict { position: absolute; top: 4px; right: 4px; padding: 2px; font-size: 0; gap: 0; }
 .qk-choices.grid .qk-verdict svg { width: 18px; height: 18px; }
-.qk-ch-hz { font-family: var(--kai); font-size: 30px; line-height: 1.15; }
+.qk-ch-hz { font-family: var(--hanzi); font-size: 30px; line-height: 1.15; }
 .qk-ch-py { font-size: var(--fs-title3); }
 .qk-ch-mn { font-size: var(--fs-body); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* Settings sheet */
-.cd-set { display: flex; flex-direction: column; gap: 10px; }
+.cd-set { display: flex; flex-direction: column; gap: var(--sp-3); }
 .cd-label { font-size: var(--fs-footnote); font-weight: 600; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.04em; }
 .cd-hint { margin: 0; font-size: var(--fs-footnote); color: var(--label-2); }
 .seg.cd-seg, .cd-set .seg.ql-presets { display: flex; width: 100%; }
 .seg.cd-seg button, .cd-set .seg.ql-presets button { flex: 1 1 0; padding: 0 6px; }
 .cd-set .ql-bar { flex: none; }
 .cd-set .ql-chip { padding: 0 11px; }
-.cd-shuffle { min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-card); background: var(--bg-elev); }
+.cd-shuffle { min-height: 50px; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); border-radius: var(--r-md); background: var(--bg-elev); }
 @media (prefers-color-scheme: dark) { .cd-shuffle { background: var(--bg-elev-2); } }
 .cd-shuffle svg { width: 22px; height: 22px; }
 
 /* End of a round: scrolls inside the column. */
 .qk-done {
   flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  margin-bottom: max(10px, var(--safe-b)); padding: 24px 16px 16px; border-radius: 20px; background: var(--bg-elev);
+  margin-bottom: max(10px, var(--safe-b)); padding: var(--sp-6) var(--sp-4) var(--sp-4); border-radius: var(--r-lg); background: var(--bg-elev);
   text-align: center; box-shadow: var(--shadow-card);
 }
 .qk-done > * { flex: none; }
@@ -141,7 +140,7 @@ html.kb-open .qk-actions .btn { min-height: 46px; }
 .qk-done h2 { font: 700 var(--fs-title2) / 1.2 var(--font-display); }
 .qk-done-sub { color: var(--label-2); }
 .qk-done-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 360px; margin-top: 8px; }
-.qk-done-actions .btn { min-height: 50px; border-radius: var(--radius-card); }
+.qk-done-actions .btn { min-height: 50px; border-radius: var(--r-md); }
 .qk-miss { list-style: none; width: 100%; margin: 12px 0 0; padding: 0; text-align: left; border-top: 0.5px solid var(--separator); }
 .qk-miss li + li { border-top: 0.5px solid var(--separator); }
 .qk-miss li { display: flex; align-items: center; gap: 4px; }
@@ -150,7 +149,7 @@ html.kb-open .qk-actions .btn { min-height: 46px; }
   flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; width: 100%; min-height: 56px; padding: 8px 0;
   border: 0; background: none; color: var(--label); text-align: left;
 }
-.qk-miss-hz { font-family: var(--kai); font-size: var(--fs-title2); }
+.qk-miss-hz { font-family: var(--hanzi); font-size: var(--fs-title2); }
 .qk-miss-py { font-size: var(--fs-subhead); }
 .qk-miss-mn { grid-column: 1 / span 2; font-size: var(--fs-footnote); color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Study choice: the layer you study, with the clue the card shows under it. */

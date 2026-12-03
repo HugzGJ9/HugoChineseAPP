@@ -39,7 +39,7 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
 - Add more one-liners at the end of sessions that hit a quirk.
 - "Try new animations" (`motion.ts`, `hz.motion`, device only; no switch any more, App.tsx sets it off once, pref `cleanup-2026-11`): new motion is scoped under `html.motion`
   (CSS) or `motionOn()` (scripts); off = the app as before. Route transitions in `motion.css`, sheet exits (`.closing`) in
-  `panel.css`. Hanzi font (one for the whole app, Source Han Serif as `Hugo Song`): `scripts/copy-font.mjs` → `public/song/` (only `song.css` is precached).
+  `panel.css`. Hanzi font (one for the whole app, Noto Sans SC as `Hugo Sans`, UI-6): `scripts/copy-font.mjs` → `public/hanzi/` (only `hanzi.css` is precached). Icons are Lucide through `Icon` in `common.tsx` (add a name to its map, never inline SVG); tokens `--sp-*`, `--r-*`, `--hz-*`, `--icon*` in `styles.css`.
 - `QmRow` is memoised (`sameRow`): row content that can change must be in `QmList.rowSig`; lead/trail/answer slots are render
   functions called inside the row, and row buttons read changing state through a ref (Sheets `live`), or a skipped row keeps
   a stale closure.

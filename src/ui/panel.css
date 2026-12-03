@@ -5,9 +5,9 @@
   position: fixed; z-index: 71; left: 0; right: 0; bottom: 0;
   max-height: calc(100dvh - env(safe-area-inset-top) - 10px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--label);
-  border-radius: var(--radius-l) var(--radius-l) 0 0;
-  padding: 0 calc(16px + env(safe-area-inset-right)) calc(20px + max(var(--kb, 0px), env(safe-area-inset-bottom))) calc(16px + env(safe-area-inset-left));
-  display: flex; flex-direction: column; gap: 14px; outline: none; overflow-wrap: anywhere;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  padding: 0 calc(var(--sp-4) + env(safe-area-inset-right)) calc(20px + max(var(--kb, 0px), env(safe-area-inset-bottom))) calc(16px + env(safe-area-inset-left));
+  display: flex; flex-direction: column; gap: var(--sp-3); outline: none; overflow-wrap: anywhere;
 }
 div.pp-panel::before { display: none; }
 .pp-panel.tall { min-height: min(72dvh, 640px); }
@@ -18,7 +18,7 @@ div.pp-panel::before { display: none; }
   flex: none; position: sticky; top: 0; z-index: 3; height: 0; margin: 0 -16px;
 }
 .pp-grabber::after {
-  content: ''; position: absolute; left: 50%; top: 5px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--fill-3);
+  content: ''; position: absolute; left: 50%; top: 5px; width: 36px; height: 5px; margin-left: -18px; border-radius: var(--r-pill); background: var(--fill-3);
 }
 .pp-head {
   position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; min-height: 56px;
@@ -29,9 +29,9 @@ div.pp-panel::before { display: none; }
 @media (prefers-color-scheme: dark) { .pp-head { background: var(--bg-elev); } }
 .pp-back {
   flex: none; display: inline-flex; align-items: center; gap: 2px; max-width: 38%; min-height: 44px; margin-left: -8px; padding: 0 8px 0 4px;
-  border: 0; border-radius: 10px; background: none; color: var(--label); font: 500 var(--fs-body) / 1.2 var(--font);
+  border: 0; border-radius: var(--r-sm); background: none; color: var(--label); font: 500 var(--fs-body) / 1.2 var(--font);
 }
-.pp-back svg { flex: none; width: 20px; height: 20px; stroke-width: 2.4; }
+.pp-back svg { flex: none; width: var(--icon-lg); height: var(--icon-lg); }
 .pp-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-back:active { background: var(--press); }
 @media (hover: hover) { .pp-back:hover { background: var(--hover); } }
@@ -44,7 +44,7 @@ div.pp-panel::before { display: none; }
   display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
   background: var(--fill); transition: transform 0.2s var(--spring), background-color 0.15s ease;
 }
-.pp-close svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.pp-close svg { width: 16px; height: 16px; stroke-width: 2.25; }
 .pp-close:active span { transform: scale(0.88); background: var(--fill-3); }
 @media (hover: hover) { .pp-close:hover span { background: var(--fill-2); } }
 .pp-panel .icon-btn { min-width: 44px; min-height: 44px; }
@@ -55,10 +55,10 @@ div.pp-panel::before { display: none; }
 /* White inset groups inside a sheet (Section-like, for screens that render their own markup). */
 .pp-group { display: flex; flex-direction: column; min-width: 0; }
 .pp-group-h {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; margin: 0 0 7px; padding: 0 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; margin: 0 0 var(--sp-2); padding: 0 var(--sp-4);
   font: 400 var(--fs-footnote) / 1.3 var(--font); color: var(--label-2); text-transform: uppercase; letter-spacing: 0.02em;
 }
-.pp-card { background: var(--bg-elev); border-radius: var(--radius-card); overflow: hidden; min-width: 0; }
+.pp-card { background: var(--bg-elev); border-radius: var(--r-md); box-shadow: var(--shadow-card); overflow: hidden; min-width: 0; }
 @media (prefers-color-scheme: dark) { .pp-card { background: var(--bg-elev-2); } }
 .pp-card-pad { padding: 14px 16px; }
 .pp-group-f { padding: 7px 16px 0; font-size: var(--fs-footnote); line-height: 1.38; color: var(--label-2); }

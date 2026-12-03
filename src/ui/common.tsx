@@ -3,88 +3,82 @@ import type { Note } from '../lib/types';
 import { toneClasses } from '../lib/pinyin';
 import { meaning, setLang, useApp, type Lang } from '../lib/store';
 import { speak } from '../lib/speech';
+import {
+  BookOpen, BookText, CalendarDays, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed,
+  CircleDot, CircleX, Clock, Cloud, Crown, Download, Ellipsis, ExternalLink, Eye, FileText, Folder, Globe, Info, KeyRound, Layers, List,
+  ListChecks, ListFilter, Lock, PenLine, Plus, RefreshCw, Search, Settings, Shuffle, Smartphone, Sparkles, SquareDashed, Table2, Trash2,
+  Undo2, Upload, Volume2, Wifi, X, Zap, type LucideIcon,
+} from 'lucide-react';
 
-// SF-Symbols-like line icons: 24px grid, 1.6 stroke, round caps. `filled` variants exist for tab bar icons.
-const GEAR =
-  'M9.97 4.37L10.31 2.14h3.38l.34 2.23a7.9 7.9 0 011.93.8l1.81-1.34 2.4 2.4-1.34 1.81a7.9 7.9 0 01.8 1.93l2.23.34v3.38l-2.23.34a7.9 7.9 0 01-.8 1.93l1.34 1.81-2.4 2.4-1.81-1.34a7.9 7.9 0 01-1.93.8l-.34 2.23h-3.38l-.34-2.23a7.9 7.9 0 01-1.93-.8l-1.81 1.34-2.4-2.4 1.34-1.81a7.9 7.9 0 01-.8-1.93l-2.23-.34v-3.38l2.23-.34a7.9 7.9 0 01.8-1.93L3.83 6.23l2.4-2.4 1.81 1.34a7.9 7.9 0 011.93-.8z';
-const EYE = 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z';
-
-const paths: Record<string, ReactNode> = {
-  sheets: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" /></>,
-  today: <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
-  quick: <><path d={EYE} /><circle cx="12" cy="12" r="3" /></>,
-  words: <><path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5z" /><path d="M5 19.5A1.5 1.5 0 006.5 21H19v-3M9 7.5h6" /></>,
-  grammar: <><path d="M4 6h8M4 12h10M4 18h6" /><path d="M15 16l2.5 2.5L21 13" /></>,
-  stats: <path d="M5 20v-7M10 20V5M15 20v-9M20 20V9" />,
-  settings: <><path d={GEAR} /><circle cx="12" cy="12" r="3" /></>,
-  sound: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" /></>,
-  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
-  back: <path d="M15 4.5L7.5 12l7.5 7.5" />,
-  chevron: <path d="M9.5 6l6 6-6 6" />,
-  'chevron-down': <path d="M6 9.5l6 6 6-6" />,
-  updown: <path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" />,
-  undo: <><path d="M8.5 13.5L4 9l4.5-4.5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></>,
-  sync: <><path d="M19.5 11A7.5 7.5 0 006.2 6.7L4.5 8.5" /><path d="M4.5 4.5v4h4M4.5 13a7.5 7.5 0 0013.3 4.3l1.7-1.8" /><path d="M19.5 19.5v-4h-4" /></>,
-  pen: <path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 013 3L8.5 18.5zM14 7l3 3" />,
-  shuffle: <><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1 1.6 2.3 2.6 4.3 2.6H21" /><path d="M3 17h3.5c1.4 0 2.4-.5 3.2-1.3M14 8.3c.8-.8 1.8-1.3 3.2-1.3H21" /><path d="M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5" /></>,
-  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  more: <><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" /></>,
-  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5l5 5" /></>,
-  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
-  plus: <path d="M12 5v14M5 12h14" />,
-  trash: <><path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13" /><path d="M10 10.5v6M14 10.5v6" /></>,
-  upload: <><path d="M12 15V3.5M8 7.5l4-4 4 4" /><path d="M8 10.5H6.5a2 2 0 00-2 2v6a2 2 0 002 2h11a2 2 0 002-2v-6a2 2 0 00-2-2H16" /></>,
-  download: <><path d="M12 3.5V15M8 11l4 4 4-4" /><path d="M4.5 15.5v3a2 2 0 002 2h11a2 2 0 002-2v-3" /></>,
-  folder: <path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z" />,
-  cloud: <path d="M7 18.5a4.5 4.5 0 01-.6-9A6 6 0 0118 8.6a5 5 0 01-.5 9.9z" />,
-  key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2" /></>,
-  globe: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z" /></>,
-  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle cx="12" cy="7.8" r="0.6" fill="currentColor" /></>,
-  sparkles: <><path d="M10 3.5l1.6 4.4L16 9.5l-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z" /><path d="M17.5 13.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></>,
-  book: <><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" /><path d="M12 6.5v13" /></>,
-  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /></>,
-  lock: <><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 018 0v2.5" /></>,
-  doc: <><path d="M6.5 3.5h7l4.5 4.5v12.5h-11.5z" /><path d="M13.5 3.5V8H18M9.5 12.5h5M9.5 16h5" /></>,
-  external: <><path d="M14 4.5h5.5V10M19.5 4.5L11 13" /><path d="M17 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V9a2 2 0 012-2h4" /></>,
-  list: <><path d="M9 6.5h11M9 12h11M9 17.5h11" /><circle cx="4.75" cy="6.5" r="0.9" fill="currentColor" /><circle cx="4.75" cy="12" r="0.9" fill="currentColor" /><circle cx="4.75" cy="17.5" r="0.9" fill="currentColor" /></>,
-  'check-circle': <><circle cx="12" cy="12" r="8.5" /><path d="M8 12.3l2.8 2.8L16.2 9.5" /></>,
-  'x-circle': <><circle cx="12" cy="12" r="8.5" /><path d="M9 9l6 6M15 9l-6 6" /></>,
-  crown: <path d="M4.5 18.5h15M4 7.5l4.2 4.3L12 5.5l3.8 6.3L20 7.5l-1.5 11h-13z" />,
-  bolt: <path d="M13 3L5.5 13.5H11L10 21l8-11h-5.5z" />,
-  device: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></>,
-  wifi: <><path d="M3 9.5a13 13 0 0118 0M6 12.8a8.5 8.5 0 0112 0M9 16a4 4 0 016 0" /><circle cx="12" cy="19" r="0.8" fill="currentColor" /></>,
-};
-
-// Filled (selected) variants for the tab bar: real holes (even-odd), so they work on any background.
-const RING = 'M15.2 12a3.2 3.2 0 11-6.4 0 3.2 3.2 0 016.4 0z';
-const SHEET_FILLED =
-  'M6 4.5h12a2.5 2.5 0 012.5 2.5v10a2.5 2.5 0 01-2.5 2.5H6A2.5 2.5 0 013.5 17V7A2.5 2.5 0 016 4.5z' +
-  'M5 10.3h3.8v3.5H5zM10.2 10.3H19v3.5h-8.8zM5 15.2h3.8v2.9H5zM10.2 15.2H19v2.9h-8.8z';
-const filledPaths: Record<string, ReactNode> = {
-  sheets: <path d={SHEET_FILLED} fill="currentColor" fillRule="evenodd" stroke="none" />,
-  quick: <path d={EYE + RING} fill="currentColor" fillRule="evenodd" strokeWidth="1" />,
-  settings: <path d={GEAR + RING} fill="currentColor" fillRule="evenodd" strokeWidth="1" />,
+// One outline icon set: Lucide, tree-shaken (named imports only). Names are the app's own; `filled` (the selected tab)
+// has no filled glyph in Lucide, so it draws the same icon with a heavier stroke. Size comes from CSS (`--icon`).
+const paths: Record<string, LucideIcon> = {
+  sheets: Table2,
+  today: CalendarDays,
+  quick: Eye,
+  eye: Eye,
+  words: BookText,
+  grammar: ListChecks,
+  stats: ChartColumn,
+  settings: Settings,
+  sound: Volume2,
+  close: X,
+  back: ChevronLeft,
+  chevron: ChevronRight,
+  'chevron-down': ChevronDown,
+  updown: ChevronsUpDown,
+  undo: Undo2,
+  sync: RefreshCw,
+  pen: PenLine,
+  shuffle: Shuffle,
+  check: Check,
+  more: Ellipsis,
+  search: Search,
+  filter: ListFilter,
+  plus: Plus,
+  trash: Trash2,
+  upload: Upload,
+  download: Download,
+  folder: Folder,
+  cloud: Cloud,
+  key: KeyRound,
+  globe: Globe,
+  info: Info,
+  sparkles: Sparkles,
+  book: BookOpen,
+  clock: Clock,
+  lock: Lock,
+  doc: FileText,
+  external: ExternalLink,
+  list: List,
+  'check-circle': CircleCheck,
+  'x-circle': CircleX,
+  crown: Crown,
+  bolt: Zap,
+  device: Smartphone,
+  wifi: Wifi,
+  outline: SquareDashed,
+  cards: Layers,
+  'st-new': CircleDashed,
+  'st-studying': CircleDot,
+  'st-notknown': CircleX,
+  'st-mastered': CircleCheck,
 };
 
 export type IconName = keyof typeof paths;
 
 export function Icon({ name, title, filled = false, className }: { name: IconName | string; title?: string; filled?: boolean; className?: string }) {
-  const body = (filled && filledPaths[name]) || paths[name];
+  const Glyph = paths[name];
+  if (!Glyph) return null;
   return (
-    <svg
-      viewBox="0 0 24 24"
+    <Glyph
       className={className ? `icon ${className}` : 'icon'}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeWidth={filled ? 2.25 : 1.75}
       aria-hidden={title ? undefined : true}
       role={title ? 'img' : undefined}
     >
       {title && <title>{title}</title>}
-      {body}
-    </svg>
+    </Glyph>
   );
 }
 

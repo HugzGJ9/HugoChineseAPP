@@ -2,6 +2,7 @@
 import type { WordStatus } from '../lib/types';
 import { STATUS_LABEL, WORD_STATUSES } from '../lib/status';
 import { motionOn } from './motion';
+import { Icon } from './common';
 import './status.css';
 
 const iOS = (): boolean =>
@@ -29,34 +30,9 @@ const haptic = (el: HTMLElement | null) => {
   el.append(label);
 };
 
-/** Text glyphs, kept for screens that print a status inline. New UI uses StatusIcon. */
-export const STATUS_GLYPH: Record<WordStatus, string> = { new: '○', studying: '◐', notknown: '✕', mastered: '✓' };
-
-/** SF-like status symbol: empty circle, half circle, cross in a circle, check in a filled circle. */
+/** Status symbol (Lucide through Icon): dashed circle, dotted circle, cross in a circle, check in a circle. */
 export function StatusIcon({ status, className = '' }: { status: WordStatus; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={`icon st-icon ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {status === 'new' && <circle cx="12" cy="12" r="8" strokeDasharray="2.6 2.6" />}
-      {status === 'studying' && (
-        <>
-          <circle cx="12" cy="12" r="8" />
-          <path d="M12 4a8 8 0 010 16z" fill="currentColor" stroke="none" />
-        </>
-      )}
-      {status === 'notknown' && (
-        <>
-          <circle cx="12" cy="12" r="8" />
-          <path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" />
-        </>
-      )}
-      {status === 'mastered' && (
-        <>
-          <circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" />
-          <path d="M8 12.4l2.7 2.7L16.2 9.6" stroke="var(--st-on, #fff)" strokeWidth="2" />
-        </>
-      )}
-    </svg>
-  );
+  return <Icon name={`st-${status}`} className={`st-icon ${className}`.trim()} />;
 }
 
 export function StatusPicker({ value, onChange, compact = false }: { value: WordStatus; onChange: (s: WordStatus) => void; compact?: boolean }) {

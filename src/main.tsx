@@ -58,6 +58,9 @@ init()
     document.getElementById('root')!.textContent = `This browser could not open the app's storage: ${(e as Error).message}`;
   });
 
+// The serif font's cache (before UI-6) held tens of MB on the iPhone: delete it once, after first paint.
+if ('caches' in window) setTimeout(() => void caches.delete('fonts').catch(() => {}), 3000);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

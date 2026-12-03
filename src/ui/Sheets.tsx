@@ -198,7 +198,7 @@ function AnswerField({ row, init, onCommit }: { row: SheetRow; init?: Answer; on
       />
       {verdict && (
         <span className="ql-ans-mark" aria-hidden="true">
-          {ok ? '✓' : '✗'}
+          <Icon name={ok ? 'check' : 'close'} />
         </span>
       )}
       <span className="sr" role="status">
@@ -461,9 +461,9 @@ export function Sheets() {
       </div>
       <div className="hs-head" ref={head}>
         {tabs.length > 0 && (
-          <div className="hs-tabs" role="tablist" aria-label="Sheets" ref={tabBox}>
+          <div className="pill-tabs hs-tabs" role="tablist" aria-label="Sheets" ref={tabBox}>
             {tabs.map((t) => (
-              <button key={t} type="button" role="tab" aria-selected={t === current} className="hs-tab" data-tab={t === ALL_TAB ? 'all' : t} onClick={() => pickTab(t)}>
+              <button key={t} type="button" role="tab" aria-selected={t === current} className="pill-tab hs-tab" data-tab={t === ALL_TAB ? 'all' : t} onClick={() => pickTab(t)}>
                 {t === ALL_TAB ? 'All' : tabLabel(t)} <span className="hs-tab-n">{t === ALL_TAB ? allWords.length : bySheet.get(t)?.length ?? 0}</span>
               </button>
             ))}
@@ -513,7 +513,7 @@ export function Sheets() {
                 search.current?.focus();
               }}
             >
-              <span aria-hidden="true" />
+              <Icon name="close" />
             </button>
           )}
         </div>
