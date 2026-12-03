@@ -187,7 +187,7 @@ function WordsWith({ ch, word, excludeId }: { ch: string; word: string; excludeI
         <div className="wx-card wx-actions">
           {!allHis && his.length > HIS_FIRST && (
             <button type="button" className="wx-row wx-action" onClick={() => setAllHis(true)}>
-              Show all {his.length} of your words
+              Show all {his.length} words
               <Icon name="chevron-down" />
             </button>
           )}
