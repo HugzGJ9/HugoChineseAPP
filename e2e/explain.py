@@ -160,7 +160,7 @@ async def characters(pg, device):
     await sec.get_by_role('button', name='学生', exact=True).wait_for(timeout=5000)
     check(await sec.get_by_role('button', name='学习', exact=True).count() == 1, '学 lists 学生 and 学习 among the common words')
     await sec.get_by_role('button', name='学生', exact=True).click()
-    await d.locator('.pp-back').wait_for(timeout=5000)  # 学生 is an HSK word now, so no "Not in your list" tag
+    await d.locator('.pp-back').wait_for(timeout=5000)  # 学生 is an HSK word now, so no "Not in the lists" tag
     check(True, 'tapping 学生 opens a nested level')
     await d.locator('.pp-back').click()
     await d.locator('.wl.top .wx-char').first.wait_for(timeout=5000)

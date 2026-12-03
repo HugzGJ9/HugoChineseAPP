@@ -147,7 +147,7 @@ async def run(p, name, ctx_args, phone):
     check(await other.count() == 1, f'{name}: a word not in his list is tappable')
     await other.click()
     await pg.locator('.sw').wait_for()
-    check(await pg.locator('.sw').get_by_text('Not in your list').count() == 1, f'{name}: dictionary-only panel')
+    check(await pg.locator('.sw').get_by_text('Not in the lists').count() == 1, f'{name}: dictionary-only panel')
     check(await pg.locator('.sw .wp-status').count() == 0 and await pg.locator('.sw').get_by_text('Your list', exact=True).count() == 0,
           f'{name}: no status and no "Your list" for a dictionary word')
     await pg.screenshot(path=f'{S}grammar-{name}-word.png')
@@ -156,7 +156,7 @@ async def run(p, name, ctx_args, phone):
     await pg.locator('.sw .wp-hz', has_text='我不').wait_for(timeout=3000)
     hz = (await pg.locator('.sw .wp-hz').inner_text()).strip()
     check(hz.startswith('我') and hz.endswith('肉'), f'{name}: tapping a character before widens the word ({first} → {hz})')
-    check(await pg.locator('.sw').get_by_text(f'Your words with {hz}').count() == 1, f'{name}: links to his words inside it')
+    check(await pg.locator('.sw').get_by_text(f'Words with {hz}').count() == 1, f'{name}: links to his words inside it')
     await pg.locator('.sw-c', has_text='我').click()
     await pg.wait_for_function("!document.querySelector('.sw .wp-hz')?.textContent.startsWith('我')", timeout=3000)
     hz = (await pg.locator('.sw .wp-hz').inner_text()).strip()

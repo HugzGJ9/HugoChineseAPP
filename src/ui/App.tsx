@@ -157,7 +157,7 @@ export function App() {
   const hidden = ready && !wb && (page === 'grammar' || page === 'report');
   useEffect(() => {
     if (hidden) location.replace('#/sheets');
-  }, [hidden]);
+  }, [hidden, page]);
   const inReview = screen === 'review' || screen === 'cards';
   useEffect(() => {
     document.title = screen === 'sheets' ? 'Hugo 中文' : `${TITLES[screen] ?? 'Hugo 中文'} · Hugo 中文`;

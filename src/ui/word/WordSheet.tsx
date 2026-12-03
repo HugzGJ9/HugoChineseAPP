@@ -270,13 +270,13 @@ function LineBody({ level, r, vocab, onSel }: { level: Level; r: Resolved; vocab
         </>
       )}
       <div className="wp-bar">
-        <span className="sw-tag">{note ? 'In your list' : 'Not in your list'}</span>
+        <span className="sw-tag">{note ? 'In the lists' : 'Not in the lists'}</span>
         <PinyinChip />
         <LangSwitch />
       </div>
       {links.length > 0 && (
-        <section className="pp-group sw-links" aria-label="Your words">
-          <h3 className="pp-group-h">Your words with {word}</h3>
+        <section className="pp-group sw-links" aria-label="Words">
+          <h3 className="pp-group-h">Words with {word}</h3>
           <div className="sw-link-list">
             {links.map((n) => (
               <button
