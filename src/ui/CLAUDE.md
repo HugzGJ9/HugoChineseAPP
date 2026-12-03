@@ -57,3 +57,4 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
 - Sheets list design (only one since 2026-12-02, class `.sheets.v2` always on; hanzi size `--list-hz` from `hanziSize.ts`)
   is styled at the end of sheets.css: two-column rows, status sections (`QmList.section`), long press = status menu (`QmList.onHold`), swipe
   actions (`sheets/swipe.ts`, inline transform; a swiped row drops `content-visibility` or its actions are clipped).
+- Desktop side panel (`.pp-panel`, ≥900 px) is a fixed-height flex column: `.pp-head`/`.pp-grabber` keep `flex: none`, or a long body shrinks the header and the title spills over the buttons (only with the real dictionary).
