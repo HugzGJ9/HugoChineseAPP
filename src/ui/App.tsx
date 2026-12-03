@@ -1,6 +1,6 @@
 import { Activity, addTransitionType, lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { applyUpdate, onUpdateReady } from '../lib/pwa';
-import { useApp } from '../lib/store';
+import { getState, useApp } from '../lib/store';
 import { pref, setPref } from '../lib/db';
 import { removeClaudeKey } from '../lib/explain';
 import { Icon, Toaster } from './common';
@@ -80,6 +80,13 @@ function useRoute(): string[] {
   useEffect(() => {
     const on = () => {
       const next = read();
+      // Public app: Grammar and the import report don't exist. Redirect here, before any transition starts, so two
+      // quick hidden routes in a row can't leave the app on one (the effect in App covers the first load).
+      const st = getState();
+      if (st.ready && !st.wb && (next[0] === 'grammar' || next[0] === 'report')) {
+        location.replace('#/sheets');
+        return;
+      }
       // Saved under the screen still on show (the last committed route): two quick changes must not file Sheets'
       // scroll under a screen that never drew.
       const on = shownRoute.current;
