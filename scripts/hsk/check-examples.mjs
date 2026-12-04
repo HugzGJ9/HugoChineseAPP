@@ -35,7 +35,7 @@ export function runCheck({ files, dataDir = 'data/hsk', pinyin = null, skipText 
     for (const [id, list] of byId) {
       const row = byRow.get(id);
       for (const x of list) {
-        const { syls } = pinyinProblems(x.pinyin, x.zh);
+        const { syls } = pinyinProblems(x.pinyin, x.zh, { word: row.word, num: row.num });
         const theirs = pinyin(x.zh, { toneType: 'num', type: 'array', v: true, nonZh: 'removed' }).map((s) => String(s).replace(/0$/, '5'));
         const d = pinyinDiffs({ zh: x.zh, syls, theirs, row, lex });
         if (d.length) diffs.push(`${x.file}:${x.line} ${id}: ${d.map((y) => `${y.ch} ${y.written} (pinyin-pro ${y.theirs})`).join(', ')}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNDS, PER_WORD, checkExamples, chunkFile, hskLexicon, lengthBounds, parseExamplesTsv, pickPinyin, pickTatoeba, pinyinDiffs, pinyinProblems, segmentHsk, wordStarts, zhProblems } from './examples-lib.mjs';
+import { BOUNDS, PER_WORD, checkExamples, chunkFile, hskLexicon, lengthBounds, parseExamplesTsv, pickPinyin, pickTatoeba, pinyinDiffs, pinyinProblems, segmentHsk, wordStarts, writtenReadings, zhProblems } from './examples-lib.mjs';
 
 // [level, word, num, also?, hom?] → readTsv-shaped rows; ids as in the real list (v:word|toneless, ~tones.hom in groups)
 const SPEC = [
@@ -11,6 +11,7 @@ const SPEC = [
   ['1', '很', 'hen3'], ['1', '好', 'hao3'], ['1', '累', 'lei4'], ['1', '爱', 'ai4'], ['1', '两', 'liang3', [], '1'],
   ['4', '两', 'liang3', [], '2'], ['5', '大学', 'da4 xue2'], ['1', '学生', 'xue2 sheng5'], ['1', '大', 'da4'], ['1', '是', 'shi4'],
   ['1', '去', 'qu4'], ['1', '了', 'le5'],
+  ['4', '热闹', 're4 nao5'], ['4', '嗯', 'ng4'],
 ];
 const toneless = (num) => num.replace(/[0-9 ]/g, '');
 const ROWS = SPEC.map(([level, word, num, also = [], hom = ''], i) => ({ n: i + 1, level, also, word, hom, pinyin: '', alt: [], num, pos: '', xc: '' }));
@@ -97,6 +98,39 @@ describe('written rows: zh, pinyin, bounds', () => {
     expect(lengthBounds('7-9', '还')).toEqual([6, 22]);
     const { problems } = check([['1.tsv', tsv(['v:爱|ai', '我爱你。', 'wǒ ài nǐ.', 'I love you.', "Je t'aime."]), ]]);
     expect(problems).toEqual(['1.tsv:2 v:爱|ai: 3 Han characters, expected 4–14 for a level 1 word']);
+  });
+});
+
+describe('written pinyin: syllable splits', () => {
+  const split = (t, n) => writtenReadings(t, n);
+  it('backtracks: no apostrophe needed before a consonant', () => {
+    expect(split('rènao', 2)).toEqual({ readings: [['re4', 'nao5']], problems: [] });
+    expect(split('yǐnèi', 2).readings).toEqual([['yi3', 'nei4']]);
+    expect(split('xīnán', 2).readings).toEqual([['xi1', 'nan2']]);
+    expect(split('hěngāo', 2).readings).toEqual([['hen3', 'gao1']]);
+    expect(split('fāngàn', 2).readings).toEqual([['fan1', 'gan4']]);
+    expect(split('yìdiǎnr', 3).readings).toEqual([['yi4', 'dian3', 'r5']]);
+  });
+  it('a syllable starting with a, o or e inside a word needs an apostrophe; none before a consonant', () => {
+    expect(split("xī'ān", 2).readings).toEqual([['xi1', 'an1']]);
+    expect(split("nǚ'ér", 2).readings).toEqual([['nv3', 'er2']]);
+    expect(split('xīān', 2)).toEqual({ readings: [], problems: [] });
+    expect(split("rè'nao", 2).problems).toEqual(["apostrophe before “n” in “rè'nao” (only before a, o, e)"]);
+    expect(split("'ān", 1).problems).toEqual(["apostrophe at the edge of “'ān”"]);
+    expect(pinyinProblems("tā hěn rè'nao.", '他很热闹。').problems).toEqual(["apostrophe before “n” in “rè'nao” (only before a, o, e)"]);
+    expect(pinyinProblems('xīān hěn hǎo.', '西安很好。').problems.join()).toMatch(/exactly 4 syllable/);
+  });
+  it('ng (嗯) with or without a tone mark on n, as a whole word only', () => {
+    for (const [t, tone] of [['ǹg', 4], ['ńg', 2], ['ňg', 3], ['ng', 5]]) expect(split(t, 1).readings).toEqual([[`ng${tone}`]]);
+    expect(pinyinProblems('ǹg, wǒ hěn hǎo.', '嗯，我很好。')).toEqual({ syls: ['ng4', 'wo3', 'hen3', 'hao3'], problems: [] });
+    expect(split('hng', 1).readings).toEqual([['hng5']]);
+    expect(split('nǐng', 2).readings).toEqual([]); // n|ǐng: n only as a whole word
+  });
+  it('checkExamples accepts them', () => {
+    const rows = [['v:热闹|renao', '我家很热闹。', 'wǒ jiā hěn rènao.', 'My home is lively.', 'Chez moi, c\'est animé.'], ['v:嗯|ng', '嗯，我家很好。', 'ǹg, wǒ jiā hěn hǎo.', 'Mm, I am fine.', 'Mm, je vais bien.']];
+    const { problems, byId } = check([['4.tsv', tsv(...rows)]]);
+    expect(problems).toEqual([]);
+    expect(byId.size).toBe(2);
   });
 });
 

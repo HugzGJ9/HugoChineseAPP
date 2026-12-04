@@ -7,7 +7,7 @@
 //   homographs (same word and reading on 2+ syllabus rows) get no Tatoeba pick.
 // - segmentHsk is a deterministic DP over the HSK words (no Intl.Segmenter), so a cloud session and CI agree (D7).
 // - Each sentence stores its pinyin `p` (D6), formatted by the app's own sentencePinyin.
-import { hanCount, parseTranscription } from '../lexicon-lib.mjs';
+import { SYLLABLE_LIST, hanCount } from '../lexicon-lib.mjs';
 import { GOOD_CLASSES, LEVELS, readingClass } from './hsk-lib.mjs';
 import { sentencePinyin } from '../../src/lib/pinyin.ts';
 
@@ -24,7 +24,7 @@ const MAX_WORD = 8;
 const ZH_PUNCT = '，。！？、：；“”‘’（）《》…—·';
 const ZH_OK = new RegExp(`^[\\p{Script=Han}${ZH_PUNCT}]+$`, 'u');
 const ZH_END = /[。！？][”’]?$/;
-const PY_OK = /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü '’,.!?:;"()]+$/;
+const PY_OK = /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüńňǹ '’,.!?:;"()]+$/;
 // Tones a written row may differ by from the row's reading: exact, 一/不 sandhi, erhua (neutral is not enough).
 const WRITTEN_CLASSES = new Set(['exact', 'sandhi', 'erhua']);
 const chars = (s) => [...s];
@@ -163,18 +163,115 @@ export function zhProblems(zh) {
   return p;
 }
 
-/** The pinyin rules (Data formats) → { syls, problems }; syls: numbered, one per Han character of zh, or null. */
-export function pinyinProblems(pinyin, zh) {
+// ---------- written pinyin (Data formats) ----------
+
+const SYL = new Set(SYLLABLE_LIST.split(' '));
+const INTERJECTION = new Set(['m', 'n', 'ng', 'hm', 'hng']);
+const TONED = {};
+for (const [base, marks] of [['a', 'āáǎà'], ['e', 'ēéěè'], ['i', 'īíǐì'], ['o', 'ōóǒò'], ['u', 'ūúǔù'], ['v', 'ǖǘǚǜ']]) [...marks].forEach((c, i) => (TONED[c] = [base, i + 1]));
+TONED['ń'] = ['n', 2];
+TONED['ň'] = ['n', 3];
+TONED['ǹ'] = ['n', 4];
+TONED['ü'] = ['v', 0];
+const MAX_READINGS = 256;
+
+/** All splits of one apostrophe-free letter run into syllables, longest syllables first. → string[][] (numbered) */
+function splitRun(run) {
+  const letters = chars(run).map((c) => TONED[c] ?? [c, 0]);
+  const m = letters.length;
+  const memo = new Map();
+  const from = (i) => {
+    if (i === m) return [[]];
+    if (memo.has(i)) return memo.get(i);
+    const out = [];
+    for (let l = Math.min(6, m - i); l >= 1; l--) {
+      const part = letters.slice(i, i + l);
+      const s = part.map((x) => x[0]).join('');
+      if (!SYL.has(s)) continue;
+      const tones = part.filter((x) => x[1]).map((x) => x[1]);
+      if (tones.length > 1) continue;
+      // standard pinyin: inside a word, a syllable starting with a, o or e needs an apostrophe before it
+      if (i > 0 && /^[aoe]/.test(s)) continue;
+      if (INTERJECTION.has(s) && !(i === 0 && l === m)) continue; // m, n, ng, hm, hng only as a whole word
+      if (s === 'r' && i === 0) continue; // erhua r follows a syllable
+      for (const rest of from(i + l)) if (out.length < MAX_READINGS) out.push([`${s}${tones[0] || 5}`, ...rest]);
+    }
+    memo.set(i, out);
+    return out;
+  };
+  return from(0);
+}
+
+/**
+ * A written row's pinyin → every reading with exactly n syllables (numbered, ü as v, neutral 5), and the apostrophe
+ * problems. Splits backtrack: rènao is rè|nao (a syllable inside a word never starts with a, o or e without an
+ * apostrophe), xī'ān needs its apostrophe, and an apostrophe before a consonant is a problem.
+ */
+export function writtenReadings(text, n) {
+  const problems = [];
+  const runs = []; // letter runs; an apostrophe splits a word into runs
+  for (const word of text.normalize('NFC').toLowerCase().split(/[\s,.!?:;"()]+/)) {
+    if (!word) continue;
+    const parts = word.split(/['’]/);
+    parts.forEach((r, k) => {
+      if (k > 0) {
+        if (!parts[k - 1] || !r) problems.push(`apostrophe at the edge of “${word}”`);
+        else if (!/^[aoeāáǎàōóǒòēéěè]/.test(r)) problems.push(`apostrophe before “${chars(r)[0]}” in “${word}” (only before a, o, e)`);
+      }
+      if (r) runs.push(r);
+    });
+  }
+  if (problems.length) return { readings: [], problems };
+  // combine the runs' splits, keeping only totals that can still reach n
+  const options = runs.map(splitRun);
+  const minLeft = [];
+  const maxLeft = [];
+  for (let i = options.length; i >= 0; i--) {
+    const o = options[i];
+    minLeft[i] = i === options.length ? 0 : minLeft[i + 1] + (o.length ? Math.min(...o.map((x) => x.length)) : Infinity);
+    maxLeft[i] = i === options.length ? 0 : maxLeft[i + 1] + (o.length ? Math.max(...o.map((x) => x.length)) : -Infinity);
+  }
+  const readings = [];
+  const walk = (i, acc) => {
+    if (readings.length >= MAX_READINGS) return;
+    if (i === options.length) {
+      if (acc.length === n) readings.push(acc);
+      return;
+    }
+    for (const o of options[i]) {
+      const total = acc.length + o.length;
+      if (total + minLeft[i + 1] <= n && total + maxLeft[i + 1] >= n) walk(i + 1, [...acc, ...o]);
+    }
+  };
+  walk(0, []);
+  return { readings, problems };
+}
+
+/**
+ * The pinyin rules (Data formats) → { syls, problems }; syls: numbered, one per Han character of zh, or null.
+ * When several splits give n syllables, the first one that reads `word` as `num` wherever it occurs wins.
+ */
+export function pinyinProblems(pinyin, zh, { word, num } = {}) {
   const p = [];
   if (!pinyin) return { syls: null, problems: ['empty pinyin'] };
   if (/\d/.test(pinyin)) p.push('pinyin has a tone digit (use tone marks)');
   if (pinyin !== pinyin.toLowerCase()) p.push('pinyin has uppercase letters');
   const bad = [...new Set(chars(pinyin.toLowerCase()).filter((c) => !/\d/.test(c) && !PY_OK.test(c)))];
   if (bad.length) p.push(`pinyin has characters that are not allowed: ${bad.map((c) => `“${c}”`).join(' ')}`);
+  if (p.length) return { syls: null, problems: p };
   const n = hanCount(zh);
-  const syls = p.length ? null : parseTranscription(pinyin, n);
-  if (!p.length && !syls) p.push(`pinyin doesn't give exactly ${n} syllable(s), one per Han character`);
-  return { syls, problems: p };
+  const { readings, problems } = writtenReadings(pinyin, n);
+  if (problems.length) return { syls: null, problems };
+  if (!readings.length) return { syls: null, problems: [`pinyin doesn't give exactly ${n} syllable(s), one per Han character`] };
+  let syls = readings[0];
+  if (word && num && readings.length > 1) {
+    const han = chars(zh).filter((c) => HAN.test(c)).join('');
+    const wn = chars(word).length;
+    const at = [];
+    for (let i = 0; i + wn <= chars(han).length; i++) if (chars(han).slice(i, i + wn).join('') === word) at.push(i);
+    syls = readings.find((r) => at.every((i) => WRITTEN_CLASSES.has(readingClass(num, r.slice(i, i + wn).join(' '), word)))) ?? syls;
+  }
+  return { syls, problems: [] };
 }
 
 /** A written-rows file → { level, rows: [{ line, id, zh, pinyin, en, fr }], problems }. Throws on a bad name or header. */
@@ -256,7 +353,7 @@ export function checkExamples(files, { rows, aliases = new Map(), lex = hskLexic
       const n = hanCount(x.zh);
       const [lo, hi] = lengthBounds(row.level, row.word);
       if (n < lo || n > hi) bad(`${n} Han characters, expected ${lo}–${hi} for a level ${row.level} word`);
-      const { syls, problems: pp } = pinyinProblems(x.pinyin, x.zh);
+      const { syls, problems: pp } = pinyinProblems(x.pinyin, x.zh, { word: row.word, num: row.num });
       for (const m of pp) bad(m);
       if (x.zh) {
         const pieces = segmentHsk(x.zh, lex, row.level, { syls: syls ?? undefined, word: row.word });
