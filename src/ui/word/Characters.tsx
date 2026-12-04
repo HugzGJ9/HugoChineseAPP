@@ -6,14 +6,15 @@ import { shortDef } from '../../lib/shortdef';
 import { charGloss, charWords, lookupWord, type CharLookup, type CharWord, type DictSense } from '../../lib/lexicon';
 import { vocabWithChar } from '../../lib/sentence';
 import { numberedToMarked } from '../../lib/pinyin';
-import { Icon, Pinyin } from '../common';
+import { Pinyin } from '../common';
 import { StatusIcon } from '../StatusPicker';
 import { useWordNav } from './nav';
 import { useVocab } from './vocab';
 
 const HAN_G = /\p{Script=Han}/gu;
-const HIS_FIRST = 12;
-const COMMON_FIRST = 8;
+// Only the most common words, no "show more" (Hugo 2026-12-04).
+const HIS_MAX = 6;
+const COMMON_MAX = 4;
 
 interface CharCard { ch: string; syllable?: string; meaning: string; tag?: 'EN'; reading: string; offline?: boolean }
 
@@ -116,8 +117,6 @@ function WordsWith({ ch, word, excludeId }: { ch: string; word: string; excludeI
   const nav = useWordNav();
   const vocab = useVocab();
   const [res, setRes] = useState<CharLookup | null>(null);
-  const [allHis, setAllHis] = useState(false);
-  const [more, setMore] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -136,25 +135,27 @@ function WordsWith({ ch, word, excludeId }: { ch: string; word: string; excludeI
     if (excludeId) ids.delete(excludeId);
     const out = [];
     for (const n of vocab.byId.values()) if (ids.has(n.id)) out.push(n); // list order
-    return out;
-  }, [ch, vocab, excludeId]);
+    // Most common first: the dictionary's ranking (best first), unranked words after, in list order (stable sort).
+    const rank = new Map((res?.ok ? res.words : []).map((w, i) => [w.word, i]));
+    const r = (h: string) => rank.get(h) ?? Infinity;
+    out.sort((a, b) => r(a.hanzi) - r(b.hanzi));
+    return out.slice(0, HIS_MAX);
+  }, [ch, vocab, excludeId, res]);
 
   const common: CharWord[] = useMemo(
-    () => (res?.ok ? res.words.filter((w) => w.word !== word && !vocab.index.forms.has(w.word)) : []),
+    () => (res?.ok ? res.words.filter((w) => w.word !== word && !vocab.index.forms.has(w.word)).slice(0, COMMON_MAX) : []),
     [res, word, vocab],
   );
   const offline = !!res && !res.ok && res.reason === 'offline';
   if (his.length === 0 && common.length === 0 && !offline) return null;
 
-  const hisShown = allHis ? his : his.slice(0, HIS_FIRST);
-  const commonShown = more ? common : common.slice(0, COMMON_FIRST);
   return (
     <section className="wx-sec" aria-label={`Words with ${ch}`}>
       <h3 className="wx-h">Words with {ch}</h3>
       <div className="wx-card wx-pad wx-ww">
         {his.length > 0 && (
           <div className="wx-chips">
-            {hisShown.map((n) => {
+            {his.map((n) => {
               const st = vocab.statuses.get(n.id) ?? 'new';
               return (
                 <button key={n.id} type="button" className={`chip sw-link st-${st}`} disabled={!nav} onClick={() => nav?.open({ t: 'note', note: n })}>
@@ -169,7 +170,7 @@ function WordsWith({ ch, word, excludeId }: { ch: string; word: string; excludeI
           <>
             {his.length > 0 && <span className="wx-label">Common words</span>}
             <div className="wx-chips">
-              {commonShown.map((w) => {
+              {common.map((w) => {
                 const gloss = lang === 'fr' && w.fr ? w.fr : w.en;
                 return (
                   <button key={w.word} type="button" className="wx-chip wx-cw" disabled={!nav} onClick={() => nav?.open({ t: 'word', word: w.word, pinyinNum: w.pinyinNum })}>
@@ -183,22 +184,6 @@ function WordsWith({ ch, word, excludeId }: { ch: string; word: string; excludeI
         )}
         {offline && <p className="wx-dim wx-note">Connect once to download the dictionary.</p>}
       </div>
-      {(!allHis && his.length > HIS_FIRST || !more && common.length > COMMON_FIRST) && (
-        <div className="wx-card wx-actions">
-          {!allHis && his.length > HIS_FIRST && (
-            <button type="button" className="wx-row wx-action" onClick={() => setAllHis(true)}>
-              Show all {his.length} words
-              <Icon name="chevron-down" />
-            </button>
-          )}
-          {!more && common.length > COMMON_FIRST && (
-            <button type="button" className="wx-row wx-action" onClick={() => setMore(true)}>
-              More common words
-              <Icon name="chevron-down" />
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }
