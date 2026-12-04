@@ -105,6 +105,64 @@ async def run(p, name, ctx_args, phone):
     await pg.locator('.wp-hsk').first.wait_for(state='hidden')
     await pg.get_by_label('Search HSK 1').fill('')
 
+    # ---- example sentences: panel and card back (plan 2026-12-04-hsk-examples WP3) ----
+    ex = await pg.evaluate("""async (base) => {
+      const ix = await (await fetch(base + 'hsk/v1/index.json')).json();
+      if (!ix.x) return null;
+      const f = await (await fetch(base + 'hsk/v1/' + ix.x.dir + '/1_0.json')).json();
+      const lvl = await (await fetch(base + 'hsk/v1/1.json')).json();
+      const id = Object.keys(f.w).find((k) => f.w[k].length === 2) || Object.keys(f.w)[0];
+      if (!id) return null;
+      const w = lvl.w.find((r) => r.i === id);
+      return w ? { id, hz: w.w, list: f.w[id] } : null;
+    }""", U)
+    if not ex:
+        print('skip examples: this build has no example files')
+        if os.environ.get('CI'):
+            check(False, 'examples: the build has example files')
+    else:
+        ehz, elist = ex['hz'], ex['list']
+        await pg.get_by_label('Search HSK 1').fill(ehz)
+        await pg.get_by_role('button', name=ehz, exact=True).first.click()
+        await pg.locator('.hx .zb').first.wait_for(timeout=10000)
+        check(await pg.locator('.hx .zb').count() == len(elist), f'panel: {len(elist)} example sentence(s) for {ehz}')
+        order = await pg.evaluate("""() => { const h = [...document.querySelectorAll('.wx-sec')].map((e) => e.getAttribute('aria-label')); return [h.indexOf('Examples'), h.indexOf('Dictionary')]; }""")
+        check(0 <= order[0] < order[1], f'panel: Examples before Dictionary {order}')
+        check(await pg.locator('.hx .zt-w.head').count() >= 1, 'panel: the word is bold in the sentences')
+        check(await pg.locator('.hx .zb-py').count() == len(elist), 'panel: each sentence has a pinyin line')
+        first = pg.locator('.hx .zb-tr').first
+        check((await first.inner_text()).strip() == elist[0]['e'], 'panel: translation is English')
+        await pg.get_by_role('button', name='FR', exact=True).last.click()
+        await pg.wait_for_timeout(300)
+        fr = (await pg.locator('.hx .zb-tr').first.inner_text()).strip()
+        check(fr == elist[0]['f'], f'panel: French shows the French translation ({fr!r})')
+        more = pg.locator('.wx-sec[aria-label="More examples"]')
+        if await more.count():
+            txt = await more.inner_text()
+            check(all(e['z'] not in txt for e in elist), 'panel: More examples holds none of the top sentences')
+        else:
+            check(True, 'panel: no More examples section (nothing left)')
+        w = pg.locator('.hx .zt-w:not(.head)').first
+        if await w.count():
+            await w.click()
+            await pg.locator('.pp-back').wait_for(timeout=5000)
+            check(True, 'panel: tapping a word in a sentence pushes a level')
+            await pg.locator('.pp-back').click()
+            await pg.locator('.pp-back').wait_for(state='hidden')
+        await pg.get_by_role('button', name='EN', exact=True).last.click()
+        await pg.get_by_role('button', name='Close', exact=True).last.click()
+        await pg.get_by_label('Search HSK 1').fill('')
+        from urllib.parse import quote
+        await pg.goto(U + '#/review?cards=' + quote(ex['id'] + '#recog', safe='') + '&fresh=' + quote(ex['id'] + '#recog', safe=''))
+        await pg.get_by_text('New word', exact=True).wait_for(timeout=10000)
+        # a new word opens on its back
+        await pg.locator('.rv .back .hx .zb').first.wait_for(timeout=10000)
+        check(await pg.locator('.rv .back .hx .zb').count() == len(elist), 'card back: shows the same sentences')
+        if phone:
+            check(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'iPhone: no sideways scroll on the card back')
+        await pg.goto(U + '#/sheets')
+        await rows_ready(pg)
+
     # ---- Cards from HSK 2 and the Wrong tag ----
     await pg.goto(U + '#/cards?sheet=hsk:2')
     await pg.locator('.qk-count').wait_for(timeout=15000)
@@ -195,6 +253,9 @@ async def run(p, name, ctx_args, phone):
     await expect(pg.locator('.main:visible .ql-row')).to_have_count(1, timeout=5000)
     check(await pg.locator('.main:visible .ql-row button.status-chip').get_attribute('aria-label') == 'Status: Mastered',
           'linked row: a green 你好 in the workbook shows Mastered on HSK 1')
+    await pg.get_by_role('button', name='你好', exact=True).first.click()
+    await pg.locator('.wp-hsk').first.wait_for(timeout=10000)
+    check(await pg.locator('.hx').count() == 0, 'linked word: no HSK example block')
 
     check(not errs, 'no page errors' + (f': {errs[:2]}' if errs else ''))
     await b.close()

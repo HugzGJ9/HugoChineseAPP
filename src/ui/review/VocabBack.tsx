@@ -5,11 +5,13 @@ import { useApp } from '../../lib/store';
 import { speak } from '../../lib/speech';
 import { AudioButton, GridWord, Icon, Meaning, Pinyin } from '../common';
 import { StrokeAnimation } from '../WritePad';
+import { CardExamples } from '../word/HskExamples';
 
 export function VocabBack({ note, type, onExplain }: { note: Note; type?: CardType; onExplain?: () => void }) {
   const all = useApp((s) => s.notes);
   const groupWords = useMemo(() => (note.group ? all.filter((n) => n.group === note.group && n.id !== note.id) : []), [all, note]);
   const [strokes, setStrokes] = useState(false);
+  const hskOnly = useApp((s) => !!s.hsk?.byNote.get(note.id)?.length) && !note.refs.length;
   return (
     <div className="back">
       {type !== 'recog' && <GridWord text={note.hanzi} onClick={() => speak(note.hanzi)} />}
@@ -28,6 +30,7 @@ export function VocabBack({ note, type, onExplain }: { note: Note; type?: CardTy
           Related: <span className="zh">{groupWords.map((w) => w.hanzi).join('、')}</span>
         </p>
       )}
+      {hskOnly && <CardExamples note={note} />}
       {note.examples.map((ex, i) => (
         <div key={i} className="small">
           <span className="zh">{ex.zh}</span> {ex.pinyin && <span className="muted">{ex.pinyin}</span>} {ex.en && <span className="muted">· {ex.en}</span>}
