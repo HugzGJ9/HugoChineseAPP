@@ -5,7 +5,7 @@ import { indexToCol, rgbToHsl } from '../xlsx/read';
 import type { Example, ImportIssue, Note, NoteKind, SheetCols, SheetReport, SourceRef, VocabFile } from '../types';
 import { GRAMMAR_ALIASES, grammarFromCells, type GrammarField } from '../grammar/excel';
 import { parseConfuse, parseWordRegister } from './confuse';
-import { HAN, hanCount, numberedToMarked, parsePinyin, syllablesFromNumbered, toMarked, toNumbered, toToneless, type Syl } from '../pinyin';
+import { HAN, hanCount, numberedToMarked, parsePinyin, sentencePinyin, syllablesFromNumbered, toMarked, toNumbered, toToneless, type Syl } from '../pinyin';
 
 export interface BuildOptions {
   source: { name: string; modified: number; size: number };
@@ -560,28 +560,5 @@ function prettyIfPossible(p: string): string {
   return parsed.ok ? toMarked(parsed) : p;
 }
 
-const PUNCT: Record<string, string> = { '，': ',', '。': '.', '！': '!', '？': '?', '；': ';', '：': ':', '、': ',', '“': '"', '”': '"', '（': '(', '）': ')' };
-
-/** Pinyin for a sentence, word by word (pinyin-pro handles polyphones in context). */
-export function sentencePinyin(zh: string, pinyinOf: (h: string) => string[]): string {
-  const nums = pinyinOf(zh); // one syllable per Han character
-  let k = 0;
-  const seg =
-    typeof Intl !== 'undefined' && 'Segmenter' in Intl
-      ? [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(zh)].map((x) => x.segment)
-      : [...zh];
-  let out = '';
-  for (const word of seg) {
-    const han = [...word].filter((c) => HAN.test(c));
-    if (han.length) {
-      const w = numberedToMarked(han.map(() => nums[k++] ?? ''));
-      out += (out && !/[\s(“"]$/.test(out) ? ' ' : '') + w;
-    } else if (/^\s+$/.test(word)) {
-      continue;
-    } else {
-      const p = [...word].map((c) => PUNCT[c] ?? c).join('');
-      out += /^[,.!?;:)"]/.test(p) ? p : (out ? ' ' : '') + p;
-    }
-  }
-  return out.trim();
-}
+// Moved to ../pinyin (scripts/hsk import it there); re-exported for lexicon.ts and the import worker.
+export { sentencePinyin } from '../pinyin';

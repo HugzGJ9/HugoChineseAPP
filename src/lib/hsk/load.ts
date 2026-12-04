@@ -6,7 +6,7 @@
 // Versioning: unknown fields are ignored (additive changes keep v1); an incompatible change goes to `hsk/v2/` with a new
 // reader, so this one never meets it.
 import type { Note } from '../types';
-import { HSK_LEVELS, type HskIndexFile, type HskLevel, type HskLevelFile, type HskRef, type HskWordJson } from './types';
+import { HSK_LEVELS, type HskExamplesIndex, type HskIndexFile, type HskLevel, type HskLevelFile, type HskRef, type HskWordJson } from './types';
 
 export interface HskData {
   index: HskIndexFile;
@@ -20,7 +20,8 @@ export interface LoadOpts {
   timeoutMs?: number;
 }
 
-const TIMEOUT_MS = 8000;
+/** Timeout of one fetch of the HSK files. */
+export const TIMEOUT_MS = 8000;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isStr = (x: unknown): x is string => typeof x === 'string';
@@ -41,6 +42,12 @@ export function parseHskIndex(x: unknown): HskIndexFile {
   const total = (levels as { count: number }[]).reduce((a, l) => a + l.count, 0);
   if (total !== x.total) throw new Error('HSK index: level counts do not add up');
   if (x.aliases != null && (!isObj(x.aliases) || !Object.values(x.aliases).every(isStr))) throw new Error('HSK index: aliases malformed');
+  // Examples (plan 2026-12-04-hsk-examples D1, D10): copied when valid, dropped when malformed, never a reason to throw.
+  const ex = x.x;
+  const xs: HskExamplesIndex | undefined =
+    isObj(ex) && isStr(ex.dir) && /^[\w-]+$/.test(ex.dir) && Number.isInteger(ex.chunk) && (ex.chunk as number) > 0
+      ? { dir: ex.dir, chunk: ex.chunk as number, ...(ex.sample === true ? { sample: true } : {}) }
+      : undefined;
   const src = isObj(x.source) ? x.source : {};
   const str = (v: unknown) => (isStr(v) ? v : '');
   return {
@@ -50,6 +57,7 @@ export function parseHskIndex(x: unknown): HskIndexFile {
     total: x.total,
     levels: (levels as HskIndexFile['levels']).map((l) => ({ level: l.level, file: l.file, count: l.count })),
     ...(x.aliases ? { aliases: { ...(x.aliases as Record<string, string>) } } : {}),
+    ...(xs ? { x: xs } : {}),
     source: { name: str(src.name), url: str(src.url), licence: str(src.licence), attribution: str(src.attribution) },
   };
 }
@@ -77,13 +85,15 @@ export function setHskDataForTests(d: HskData | null | undefined): void {
   injected = d;
 }
 
-function baseUrl(opts?: LoadOpts): string {
+/** Absolute URL of the lists folder, ending in `/`. Throws without a page. */
+export function hskFolder(opts?: LoadOpts): string {
   if (typeof location === 'undefined') throw new Error('HSK lists: no page to load them from');
   const base = opts?.base ?? `${import.meta.env.BASE_URL}hsk/v1/`;
   return new URL(base.endsWith('/') ? base : base + '/', location.href).href;
 }
 
-async function getJson(url: string, timeoutMs: number): Promise<unknown> {
+/** GET a JSON file with a timeout. Throws on HTTP errors, a timeout or bad JSON. */
+export async function getJson(url: string, timeoutMs: number = TIMEOUT_MS): Promise<unknown> {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = setTimeout(() => ctl?.abort(), timeoutMs);
   try {
@@ -104,7 +114,7 @@ export async function loadHskIndex(opts?: LoadOpts): Promise<HskIndexFile> {
     if (!injected) throw new Error('HSK lists: unavailable (test)');
     return injected.index;
   }
-  return parseHskIndex(await getJson(baseUrl(opts) + 'index.json', opts?.timeoutMs ?? TIMEOUT_MS));
+  return parseHskIndex(await getJson(hskFolder(opts) + 'index.json', opts?.timeoutMs ?? TIMEOUT_MS));
 }
 
 /** Some level files of an index, in parallel, in level order; each must hold its index count. Throws on any failure. */
@@ -119,7 +129,7 @@ export async function loadHskLevels(index: HskIndexFile, levels: readonly HskLev
       return f;
     });
   }
-  const base = baseUrl(opts);
+  const base = hskFolder(opts);
   const ms = opts?.timeoutMs ?? TIMEOUT_MS;
   return Promise.all(
     want.map(async (l) => {

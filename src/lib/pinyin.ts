@@ -243,6 +243,35 @@ export function hanCount(s: string): number {
   return (s.match(HAN_G) || []).length;
 }
 
+const PUNCT: Record<string, string> = { '，': ',', '。': '.', '！': '!', '？': '?', '；': ';', '：': ':', '、': ',', '“': '"', '”': '"', '（': '(', '）': ')' };
+
+/**
+ * Pinyin for a sentence, word by word (pinyin-pro handles polyphones in context). Also used by scripts/hsk
+ * (examples-lib.mjs) so the build writes the same line format as the app.
+ */
+export function sentencePinyin(zh: string, pinyinOf: (h: string) => string[]): string {
+  const nums = pinyinOf(zh); // one syllable per Han character
+  let k = 0;
+  const seg =
+    typeof Intl !== 'undefined' && 'Segmenter' in Intl
+      ? [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(zh)].map((x) => x.segment)
+      : [...zh];
+  let out = '';
+  for (const word of seg) {
+    const han = [...word].filter((c) => HAN.test(c));
+    if (han.length) {
+      const w = numberedToMarked(han.map(() => nums[k++] ?? ''));
+      out += (out && !/[\s(“"]$/.test(out) ? ' ' : '') + w;
+    } else if (/^\s+$/.test(word)) {
+      continue;
+    } else {
+      const p = [...word].map((c) => PUNCT[c] ?? c).join('');
+      out += /^[,.!?;:)"]/.test(p) ? p : (out ? ' ' : '') + p;
+    }
+  }
+  return out.trim();
+}
+
 /** Tone of each syllable as a CSS class name suffix (t1..t5). */
 export function toneClasses(display: string): { text: string; tone: number }[] {
   const p = parsePinyin(display);

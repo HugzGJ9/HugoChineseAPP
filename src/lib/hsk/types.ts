@@ -14,7 +14,50 @@ export interface HskIndexFile {
   levels: { level: HskLevel; file: string; count: number }[];
   /** Old HSK id → new HSK id (ids are frozen; a changed one ships as an alias). */
   aliases?: Record<string, string>;
+  /** Example sentences (plan 2026-12-04-hsk-examples D1); absent or malformed = examples off. */
+  x?: HskExamplesIndex;
   source: { name: string; url: string; licence: string; attribution: string };
+}
+
+/** `index.json` › `x`: where the example files are. `dir` matches /^[\w-]+$/, `chunk` is a positive integer. */
+export interface HskExamplesIndex {
+  dir: string;
+  /** Words per file: a word at position `k` of its level is in `<level>_<floor((k-1)/chunk)>.json`. */
+  chunk: number;
+  /** Built from the sample shards (local builds), not the real lexicon. */
+  sample?: boolean;
+}
+
+/** One sentence of an example file. Unknown fields are ignored (additive changes keep v1). */
+export interface HskExampleJson {
+  /** The sentence (simplified). */
+  z: string;
+  /** Pinyin of the whole sentence (optional: the device computes it when absent). */
+  p?: string;
+  /** English, never empty. */
+  e: string;
+  /** French, never empty. */
+  f: string;
+  /** Tatoeba sentence id (Tatoeba picks only). */
+  t?: number;
+}
+
+/** `public/hsk/v1/<dir>/<level>_<c>.json`: HSK id → at most 2 sentences, keys in syllabus order. */
+export interface HskExampleFile {
+  v: 1;
+  level: HskLevel;
+  c: number;
+  w: Record<string, HskExampleJson[]>;
+}
+
+/** An example sentence as the UI uses it. */
+export interface HskExample {
+  zh: string;
+  py?: string;
+  en: string;
+  fr: string;
+  /** Tatoeba sentence id. */
+  t?: number;
 }
 
 /** One word of a level file. Unknown fields are ignored (additive changes keep v1). */
