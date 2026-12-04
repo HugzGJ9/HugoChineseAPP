@@ -34,6 +34,9 @@ jobs:
         run: |
           { node scripts/build-defs.mjs && node scripts/build-hsk.mjs && node scripts/hsk/syllabus-harukicoder.mjs --check; } 2>&1 | tee "$RUNNER_TEMP/out/hsk.log"
           exit "${PIPESTATUS[0]}"
+      - name: HSK example gaps
+        run: |
+          if [ -f hsk-report/examples-gaps.tsv ]; then cat hsk-report/examples-gaps.tsv; else echo "no hsk-report/examples-gaps.tsv"; fi
       - name: Sizes
         run: |
           {
@@ -46,6 +49,10 @@ jobs:
           {
             echo "--- hsk sizes"; du -sb public/hsk/v1
             echo "--- hsk gzip total"; tar -cz -C public/hsk v1 | wc -c
+            if [ -d public/hsk/v1/x ]; then
+              echo "--- hsk examples sizes"; du -sb public/hsk/v1/x; ls public/hsk/v1/x | wc -l
+              echo "--- hsk examples gzip total"; tar -cz -C public/hsk/v1 x | wc -c
+            fi
           } 2>&1 | tee -a "$RUNNER_TEMP/out/hsk.log"
           mkdir -p "$RUNNER_TEMP/out/hsk-report" && cp hsk-report/* "$RUNNER_TEMP/out/hsk-report/"
           cp public/hsk/v1/index.json "$RUNNER_TEMP/out/hsk-index.json"

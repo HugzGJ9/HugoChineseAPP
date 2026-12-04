@@ -81,3 +81,6 @@
   .rv .topbar .grow { order: 9; flex: 1 0 100%; padding: 2px 4px 6px; }
   .rv .rv-count { margin-left: auto; }
 }
+.rv .back .hx-back { align-self: stretch; min-width: 0; }
+.rv .back .hx { margin: 0; padding: 0; list-style: none; }
+.rv .back .hx .zb-zh { text-align: left; }

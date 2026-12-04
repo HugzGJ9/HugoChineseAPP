@@ -180,3 +180,8 @@ button.wx-chip:active { background: var(--fill-3); }
 .wp-hsk { font-size: var(--fs-subhead); color: var(--label-2); line-height: 1.38; overflow-wrap: anywhere; }
 .wp-hsk-m { margin-top: 4px; font-size: var(--fs-body); color: var(--label); }
 .wx-mine .wp-hsk:not(.only) { margin-top: 4px; }
+
+/* HSK example sentences (HskExamples.tsx). */
+.hx > .wx-row { padding-top: 10px; }
+.hx-back { width: 100%; text-align: left; }
+.hx-h { margin: 0 0 6px 4px; font-size: var(--fs-footnote); font-weight: 600; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.04em; }

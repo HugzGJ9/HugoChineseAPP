@@ -1,7 +1,7 @@
 // Everything about one word, offline: his meaning, dictionary senses, characters, similar words and real example sentences.
 import { useEffect, useMemo, useState } from 'react';
 import type { Note } from '../../lib/types';
-import type { HskRef } from '../../lib/hsk/types';
+import type { HskExample, HskRef } from '../../lib/hsk/types';
 import { useApp, type Lang } from '../../lib/store';
 import { posLabel } from '../../lib/hsk/pos';
 import { levelLabel } from '../../lib/hsk/load';
@@ -10,6 +10,7 @@ import { patternChars } from '../../lib/grammar/list';
 import { Icon, Meaning, Pinyin } from '../common';
 import { WordNavHost, useWordNav } from './nav';
 import { PinyinChip, ZhBlock } from './ZhLine';
+import { HskExampleList, useHskExamples } from './HskExamples';
 import { CharactersSection } from './Characters';
 import { SimilarWords, UsedAs } from './Confuse';
 import { usagePatterns } from '../../lib/usage';
@@ -41,6 +42,7 @@ function ExplainBody({ note, inline, mine, reading }: { note: Note; inline: bool
   const hskRefs = useApp((s) => s.hsk?.byNote.get(note.id));
   const hskOnly = !!hskRefs?.length && !note.refs.length;
   const [lookup, setLookup] = useState<Lookup | null>(null);
+  const top = useHskExamples(hskOnly ? note : null, hskRefs?.[0]);
   const altsKey = note.alts.join('|');
   // The panel's own word(s) are bold in every line; a grammar note marks its fixed characters instead.
   const grammar = note.kind === 'grammar';
@@ -75,11 +77,17 @@ function ExplainBody({ note, inline, mine, reading }: { note: Note; inline: bool
           </div>
         </section>
       )}
+      {top.length > 0 && (
+        <section className="wx-sec" aria-label="Examples">
+          <h3 className="wx-h">Examples</h3>
+          <HskExampleList list={top} lang={lang} head={head} />
+        </section>
+      )}
       <DictionarySection lookup={lookup} lang={lang} />
       {!grammar && lookup && (
         <CharactersSection word={note.hanzi} reading={reading || note.pinyinNum || (lookup.ok ? lookup.info.en[0]?.pinyinNum : undefined)} excludeId={mine ? note.id : undefined} after={<SimilarWords note={note} />} />
       )}
-      <ExamplesSection lookup={lookup} lang={lang} head={head} pattern={pattern} />
+      <ExamplesSection lookup={lookup} lang={lang} head={head} pattern={pattern} top={top} />
     </div>
   );
 }
@@ -212,12 +220,15 @@ function DictBody({ info, lang, all, onAll }: { info: WordInfo; lang: Lang; all:
 
 /* ---- Tatoeba examples ---- */
 
-function ExamplesSection({ lookup, lang, head, pattern }: { lookup: Lookup | null; lang: Lang; head?: string[]; pattern?: string }) {
-  const list: ExampleSentence[] = lookup?.ok ? lookup.info.examples : [];
+function ExamplesSection({ lookup, lang, head, pattern, top }: { lookup: Lookup | null; lang: Lang; head?: string[]; pattern?: string; top: HskExample[] }) {
+  const shownIds = new Set(top.flatMap((e) => (e.t != null ? [e.t] : [])));
+  const shownZh = new Set(top.map((e) => e.zh));
+  const list: ExampleSentence[] = (lookup?.ok ? lookup.info.examples : []).filter((s) => !shownIds.has(s.id) && !shownZh.has(s.zh));
+  const title = top.length ? 'More examples' : 'Examples';
   if (list.length === 0) return null;
   return (
-    <section className="wx-sec" aria-label="Examples">
-      <h3 className="wx-h">Examples</h3>
+    <section className="wx-sec" aria-label={title}>
+      <h3 className="wx-h">{title}</h3>
       <ul className="wx-card wx-ex">
         {list.map((s) => {
           const own = lang === 'fr' ? s.fr : s.en;

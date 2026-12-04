@@ -34,6 +34,20 @@ describe('parseHskIndex', () => {
     ];
     for (const [what, f] of bad) expect(() => parseHskIndex(f(goodIndex())), what).toThrow();
   });
+
+  it('copies a valid examples field (x) and drops a malformed one without throwing', () => {
+    expect(parseHskIndex(goodIndex()).x).toBeUndefined();
+    expect(parseHskIndex({ ...goodIndex(), x: { dir: 'x', chunk: 200, extra: 1 } }).x).toEqual({ dir: 'x', chunk: 200 });
+    expect(parseHskIndex({ ...goodIndex(), x: { dir: 'x-2', chunk: 50, sample: true } }).x).toEqual({ dir: 'x-2', chunk: 50, sample: true });
+    expect(parseHskIndex({ ...goodIndex(), x: { dir: 'x', chunk: 200, sample: 'yes' } }).x).toEqual({ dir: 'x', chunk: 200 });
+    const bad: unknown[] = [null, 'x', [], { chunk: 200 }, { dir: '../x', chunk: 200 }, { dir: 'x/y', chunk: 200 }, { dir: '', chunk: 200 },
+      { dir: 'x', chunk: 0 }, { dir: 'x', chunk: -200 }, { dir: 'x', chunk: 1.5 }, { dir: 'x', chunk: '200' }, { dir: 'x' }];
+    for (const x of bad) {
+      const ix = parseHskIndex({ ...goodIndex(), x });
+      expect(ix.x, JSON.stringify(x)).toBeUndefined();
+      expect(ix.total).toBe(12);
+    }
+  });
 });
 
 describe('parseHskLevel', () => {

@@ -54,6 +54,8 @@ Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`
 ## Credits
 
 The HSK lists are built by `scripts/build-hsk.mjs` from `data/hsk`. The workbook features sit behind a device switch.
+HSK example sentences come from Tatoeba where available, else from `data/hsk/examples` (written for this app), built by
+`scripts/build-hsk.mjs`.
 
 - Stroke data: [Hanzi Writer](https://github.com/chanind/hanzi-writer) and hanzi-writer-data, derived from
   Make Me a Hanzi (Arphic Public License).
