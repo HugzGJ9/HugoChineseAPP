@@ -47,3 +47,4 @@
 - Decision ids are local to a plan (every plan has a D2). When a decision outlives its plan, copy it to
   `docs/decisions.md` with a global id and link back.
 - A shipped plan is history: don't update it, update INDEX.md and decisions.md.
+| 2026-12-04 | sheets-swipe-status (no plan, lead solo) | Shipped | Sheets rows: swipe left = status one step up, right = one step down (Not studied / Not known → Studying → Mastered), commits on release with the undo bar; status icon + Wrong toggle always visible on the row (fixes the round Status action); `e2e/swipe.py` | Hugo's iPhone check; swipe.py not yet in CI |

@@ -56,5 +56,6 @@ and the xlsx file input. Sync, data, Study and About live on `#/settings/advance
 - e2e: kept-mounted screens duplicate controls in the DOM (LangSwitch, "Change workbook"): select with `:visible` and exact text; `sign_in` waits for the token request, never only a clean URL.
 - Sheets list design (only one since 2026-12-02, class `.sheets.v2` always on; hanzi size `--list-hz` from `hanziSize.ts`)
   is styled at the end of sheets.css: two-column rows, status sections (`QmList.section`), long press = status menu (`QmList.onHold`), swipe
-  actions (`sheets/swipe.ts`, inline transform; a swiped row drops `content-visibility` or its actions are clipped).
+  left/right = status one step up/down on release (`sheets/swipe.ts`, inline transform; `.hs-under` underlays live in the
+  row's trail; a swiped row drops `content-visibility` or they are clipped). Status icon + Wrong toggle always on the row.
 - Desktop side panel (`.pp-panel`, ≥900 px) is a fixed-height flex column: `.pp-head`/`.pp-grabber` keep `flex: none`, or a long body shrinks the header and the title spills over the buttons (only with the real dictionary).
