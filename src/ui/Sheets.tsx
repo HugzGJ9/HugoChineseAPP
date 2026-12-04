@@ -23,7 +23,7 @@ import { FILTER_LABEL, FilterMenu, MoreMenu } from './sheets/Menus';
 import { ScratchPanel } from './sheets/ScratchPad';
 import { WordPanel } from './word/WordPanel';
 import { motionOn } from './motion';
-import { useRowSwipe } from './sheets/swipe';
+import { stepStatus, useRowSwipe } from './sheets/swipe';
 import './sheets/sheets.css';
 
 /** The All tab: every sheet, a word once. Not a sheet name anyone would type. */
@@ -242,8 +242,8 @@ export function Sheets() {
   const [answerGen, setAnswerGen] = useState(0);
   const [undo, setUndo] = useState<{ id: string; text: string } | null>(null);
   const [practice, setPracticeState] = useState<boolean>(() => pref('sh.practice', false));
-  const listBox = useRef<HTMLDivElement>(null);
-  useRowSwipe(listBox, true);
+  // A state ref, not useRef: the list box remounts (loading, empty list) and the swipe listeners must follow it.
+  const [listBox, setListBox] = useState<HTMLDivElement | null>(null);
   const setPractice = (on: boolean) => {
     setPracticeState(on);
     setPref('sh.practice', on);
@@ -371,6 +371,14 @@ export function Sheets() {
       toast(`Couldn't save that: ${(err as Error).message}`);
     }
   };
+
+  // Swipe left = status one step up, right = one step down (sheets/swipe.ts); commits on release, the undo bar reverts.
+  const shownList = useRef<SheetRow[]>([]);
+  useRowSwipe(listBox, true, (i, dir) => {
+    const r = shownList.current[i];
+    const to = r && stepStatus(r.status, dir);
+    if (r && to) void apply(r, to);
+  });
 
   const dialogOpen = !!menu || !!panel || scratch || !!dlg;
   // Sheets stays mounted while another screen shows (App <Activity>), and the word panel is portalled to <body>:
@@ -579,9 +587,9 @@ export function Sheets() {
           <p>{all.length === 0 ? 'No rows on this sheet.' : filter === 'wrong' && !match ? 'Nothing marked Wrong.' : 'No rows match.'}</p>
         </div>
       ) : (
-        <div ref={listBox} className="hs-listbox">
+        <div ref={setListBox} className="hs-listbox">
         <QmList
-          items={list.slice(0, Math.min(limit, grow.n))}
+          items={(shownList.current = list.slice(0, Math.min(limit, grow.n)))}
           section={
             sections
               ? (r, prev) =>
@@ -607,30 +615,31 @@ export function Sheets() {
           trail={(r) => (
             <>
               {r.hsk?.also?.length ? <span className="hs-also">also {r.hsk.also.map((l) => tabLabel(`hsk:${l}`)).join(', ')}</span> : null}
-              {wrong.has(r.note.id) && (
-                <button
-                  type="button"
-                  className="hs-x"
-                  aria-label={`Wrong: ${r.note.hanzi}. Tap to clear`}
-                  title="Tap to clear Wrong"
-                  onClick={() => void clearWrong([r.note.id], `Wrong cleared: ${r.note.hanzi}`)}
-                >
-                  <Icon name="close" />
-                </button>
-              )}
-              {paint && (
+              {paint ? (
                 <StatusChip status={r.status} onClick={() => { const p = live.current.paint; if (p) void apply(r, p); }} />
-              )}
-              <span className="hs-swipe">
-                <button type="button" className="hs-sw-status status-chip" onClick={() => setMenu(r.key)} aria-label={`Status: ${STATUS_LABEL[r.status]}`} aria-haspopup="menu" title="Status">
+              ) : (
+                <button type="button" className={`hs-st status-chip st-${r.status}`} onClick={() => setMenu(r.key)} aria-label={`Status: ${STATUS_LABEL[r.status]}`} aria-haspopup="menu" title="Status">
                   <StatusIcon status={r.status} />
-                  <span>Status</span>
                 </button>
-                <button type="button" className="hs-sw-wrong" onClick={() => void toggleWrong(r)} aria-label={wrong.has(r.note.id) ? `Clear Wrong: ${r.note.hanzi}` : `Mark Wrong: ${r.note.hanzi}`} title="Wrong">
+              )}
+              {wrong.has(r.note.id) ? (
+                <button type="button" className="hs-wr hs-x" aria-pressed="true" aria-label={`Wrong: ${r.note.hanzi}. Tap to clear`} title="Tap to clear Wrong" onClick={() => void clearWrong([r.note.id], `Wrong cleared: ${r.note.hanzi}`)}>
                   <Icon name="x-circle" />
-                  <span>{wrong.has(r.note.id) ? 'Clear' : 'Wrong'}</span>
                 </button>
-              </span>
+              ) : (
+                <button type="button" className="hs-wr" aria-pressed="false" aria-label={`Mark Wrong: ${r.note.hanzi}`} title="Mark Wrong" onClick={() => void toggleWrong(r)}>
+                  <Icon name="x-circle" />
+                </button>
+              )}
+              {(['up', 'down'] as const).map((d) => {
+                const to = stepStatus(r.status, d);
+                return to ? (
+                  <span key={d} className={`hs-under ${d} st-${to}`} aria-hidden="true">
+                    <StatusIcon status={to} />
+                    <span>{STATUS_LABEL[to]}</span>
+                  </span>
+                ) : null;
+              })}
             </>
           )}
           answer={!practice ? undefined : (r) => <AnswerField key={`${r.key}:${answerGen}`} row={r} init={answers[r.key]} onCommit={commitAnswer} />}
