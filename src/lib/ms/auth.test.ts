@@ -116,6 +116,13 @@ describe('sign-in redirect', () => {
     expect(loc.href).toBe(START + '?x=1#/sheets');
   });
 
+  it('leaves an account reply (?acct=1) alone, even with a state', async () => {
+    const d = await device();
+    loc.set(START + '?acct=1&code=abc&state=xyz');
+    expect(d.auth.takeAuthResponse()).toBeNull();
+    expect(loc.href).toBe(START + '?acct=1&code=abc&state=xyz');
+  });
+
   it('rejects a reply whose state does not match the saved nonce', async () => {
     const d = await device();
     loc.set(START + '#/sheets');

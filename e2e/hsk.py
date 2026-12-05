@@ -3,6 +3,7 @@ tabs and counts, no Grammar and no Sync, a status kept after a reload, Cards fro
 line, Review these, the 7-tap switch on Settings › About (Grammar and the workbook source appear), and a workbook word that
 is green showing Mastered on its HSK row. Desktop 1280 and iPhone 13. Synthetic workbook from make_sample.py; no personal data."""
 import asyncio, os, re, subprocess, sys
+from wbflag import signin_seen
 from playwright.async_api import async_playwright, expect
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
@@ -35,6 +36,7 @@ async def run(p, name, ctx_args, phone):
     print(f'-- {name}')
     b = await p.chromium.launch()
     ctx = await b.new_context(**ctx_args, service_workers='block')
+    await signin_seen(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))

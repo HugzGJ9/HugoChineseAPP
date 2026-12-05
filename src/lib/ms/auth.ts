@@ -272,6 +272,8 @@ export async function loadMsState(now = Date.now()): Promise<MsAuth | null> {
 export function takeAuthResponse(): AuthResponse | null {
   if (typeof location === 'undefined' || !location.search) return null;
   const q = new URLSearchParams(location.search);
+  // A reply for the account (`?acct=1`, account/auth.ts takeAccountReply) is never Microsoft's, whatever it carries.
+  if (q.get('acct') === '1') return null;
   const state = q.get('state');
   const code = q.get('code') ?? undefined;
   const error = q.get('error') ?? undefined;

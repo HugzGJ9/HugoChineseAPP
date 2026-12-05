@@ -1,17 +1,28 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { accountOrigin } from './scripts/account-env.mjs';
 
 const BASE = '/HugoChineseAPP/';
 
 // Identifies this build, so offline warm-up runs once per app version.
 const APP_VERSION = process.env.GITHUB_SHA?.slice(0, 8) ?? String(Date.now());
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const origin = accountOrigin(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  return {
   base: BASE,
-  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  // __HZ_ACCOUNTS__: whether this build has an account backend. Without one, account/client.ts never imports supabase-js,
+  // so the build has no supabase chunk and the service worker precaches none (plan 2026-12-05-accounts D13).
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION), __HZ_ACCOUNTS__: JSON.stringify(!!origin) },
   plugins: [
     react(),
+    {
+      // Adds the Supabase origin to the CSP. Runs before Vite's own %ENV% replacement, which would leave it as is.
+      name: 'hz-account-csp',
+      transformIndexHtml: { order: 'pre', handler: (html: string) => html.replaceAll('%HZ_ACCOUNT_ORIGIN%', origin) },
+    },
     VitePWA({
       // The app registers the worker itself (src/lib/pwa.ts) to show "New version" and reload when idle.
       // skipWaiting + clientsClaim stay on: a prompt-style waiting worker would never activate for copies
@@ -43,17 +54,17 @@ export default defineConfig({
         skipWaiting: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.includes('/hw/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/hw/'),
             handler: 'CacheFirst',
             options: { cacheName: 'strokes', expiration: { maxEntries: 12000 } },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/dict/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/dict/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'dictionary' },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/hanzi/'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/hanzi/'),
             handler: 'CacheFirst',
             options: { cacheName: 'hanzi-font', expiration: { maxEntries: 120 } },
           },
@@ -66,6 +77,7 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined;
+          if (origin && id.includes('@supabase/')) return 'supabase';
           if (id.includes('hanzi-writer')) return 'hanzi-writer';
           if (id.includes('ts-fsrs')) return 'fsrs';
           if (id.includes('pinyin-pro')) return 'pinyin-pro';
@@ -78,4 +90,5 @@ export default defineConfig({
     },
   },
   test: { environment: 'node', testTimeout: 30000 },
+  };
 });

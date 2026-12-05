@@ -73,6 +73,20 @@ describe('scrub', () => {
     expect(scrub('{"refresh_token":"0.AXYZ","x":1}')).toBe('{"refresh_token":"[secret]","x":1}');
   });
 
+  it('removes account secrets and addresses (plan 2026-12-05-accounts WP2 step 8)', async () => {
+    const { scrub } = await import('./devlog');
+    expect(scrub('key sb_publishable_AbC123-x_y refused')).toBe('key [secret] refused');
+    expect(scrub('never sb_secret_abcDEF12345678 here')).toBe('never [secret] here');
+    // A Supabase access token (JWT), its refresh token in JSON, and the user's address.
+    expect(scrub('Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.sig')).toBe('Bearer [secret]');
+    expect(scrub('jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln refused')).toBe('jwt [secret] refused');
+    expect(scrub('{"access_token":"x","refresh_token":"abc123"}')).toBe('{"access_token":"[secret]","refresh_token":"[secret]"}');
+    expect(scrub('Code sent to hugo@example.com')).toBe('Code sent to [email]');
+    expect(scrub('POST https://abcdefghijklmnopqrst.supabase.co/rest/v1/rpc/push_progress?apikey=sb_publishable_x failed')).toBe(
+      'POST abcdefghijklmnopqrst.supabase.co failed',
+    );
+  });
+
   it('keeps the host of a URL, drops its path and token', async () => {
     const { scrub } = await import('./devlog');
     expect(scrub('GET https://login.microsoftonline.com/common/oauth2/token?code=SECRET123&state=a failed')).toBe(

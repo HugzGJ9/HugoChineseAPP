@@ -1,0 +1,42 @@
+/* Account screens: sign-in (focus shell), account page, admin users. Tokens only. */
+.acct-signin { display: flex; justify-content: center; align-items: flex-start; padding-top: calc(var(--sp-8) + env(safe-area-inset-top)); }
+html.kb-open .acct-signin { padding-top: calc(var(--sp-4) + env(safe-area-inset-top)); }
+.acct-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); text-align: center; }
+.acct-logo { align-self: center; border-radius: var(--r-lg); }
+.acct-h { margin: 0; font-size: var(--fs-title); }
+.acct-lead { margin: 0 0 var(--sp-3); color: var(--label-2); font-size: var(--fs-body); }
+.acct-sub { margin: 0; color: var(--label-2); font-size: var(--fs-subhead); }
+.acct-stack { display: flex; flex-direction: column; gap: var(--sp-3); text-align: left; }
+.acct-stack .btn.plain { align-self: center; }
+.acct-btn { min-height: 50px; }
+.acct-code { font-size: 16px; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.acct-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); }
+.acct-err { margin: 0; text-align: left; }
+.acct-foot { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.acct-fine { margin: 0; font-size: var(--fs-footnote); color: var(--label-2); }
+.acct-link { min-height: 44px; padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; }
+.acct-signin input { font-size: 16px; }
+
+.acct-badge {
+  flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--sp-2); border-radius: var(--r-pill);
+  background: var(--fill); color: var(--label-2); font-size: var(--fs-footnote); font-weight: 600;
+}
+.acct-badge.premium { background: var(--accent); color: var(--on-accent); }
+.acct-badge.admin { background: transparent; color: var(--label); box-shadow: inset 0 0 0 1px var(--label-3); }
+
+.acct-confirm { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.acct-confirm p { margin: 0; color: var(--label-2); font-size: var(--fs-subhead); line-height: 1.38; }
+.acct-confirm input { font-size: 16px; }
+
+.acct-privacy { padding: 0 var(--sp-1) var(--sp-4); font-size: var(--fs-subhead); line-height: 1.4; color: var(--label-2); }
+.acct-privacy h3 { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-subhead); color: var(--label); }
+.acct-privacy p, .acct-privacy ul { margin: 0; }
+.acct-privacy ul { padding-left: 1.2em; }
+.acct-privacy a { color: var(--accent); }
+
+.acct-qr { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.acct-qr img { background: #fff; padding: var(--sp-2); border-radius: var(--r-md); }
+.acct-secret { word-break: break-all; text-align: center; font-size: var(--fs-subhead); user-select: all; }
+.acct-user { gap: var(--sp-2); align-items: stretch; }
+.acct-user .seg { align-self: flex-start; }
+.acct-email { overflow-wrap: anywhere; }

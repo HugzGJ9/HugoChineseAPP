@@ -3,6 +3,7 @@ an offline reload still shows the app, and the "New version" flow (banner; no re
 import os
 import sys
 import asyncio
+from wbflag import signin_seen
 from playwright.async_api import async_playwright
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
@@ -19,6 +20,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context()
+        await signin_seen(ctx)
         pg = await ctx.new_page()
         errs = []
         pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') else None)

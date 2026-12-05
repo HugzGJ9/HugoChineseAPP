@@ -38,6 +38,7 @@ import { resolveWorkbookSwitch, setWorkbookSwitch, workbookPref } from './featur
 import { levelWords, loadHskData, loadHskIndex, loadHskLevels, type HskData } from './hsk/load';
 import { buildBook, composeWords, studiedIds } from './hsk/book';
 import { HSK_LEVELS, type HskBook, type HskIndexFile, type HskLevel, type HskLevelFile } from './hsk/types';
+import type { ProgressKind, Role } from './account/types';
 
 export type Lang = 'en' | 'fr';
 
@@ -90,6 +91,20 @@ export interface ExcelInfo {
   patchMs?: number;
 }
 
+/** The account on this device (plan 2026-12-05-accounts §6). */
+export interface AccountInfo {
+  /** off: no backend in this build · guest: nobody signed in here · in: signed in · out: session ended by itself (progress kept) */
+  state: 'off' | 'guest' | 'in' | 'out';
+  email?: string;
+  provider?: 'apple' | 'google' | 'email';
+  role?: Role;
+  /** blocked: owner or device-id problem; `message` says what to do. */
+  sync?: 'idle' | 'running' | 'error' | 'blocked';
+  last?: number;
+  message?: string;
+  updateNeeded?: boolean;
+}
+
 export interface AppState {
   ready: boolean;
   device: string;
@@ -106,6 +121,8 @@ export interface AppState {
   folder: FolderInfo;
   ms: MsInfo;
   excel: ExcelInfo;
+  /** The account (account/), `off` when this build has none. */
+  account: AccountInfo;
   /** Statuses an Excel edit changed, for the notice in Sheets. */
   excelChanges?: StatusChange[];
   /** An import held back because it looks broken; Hugo decides (see sources.ts). */
@@ -144,6 +161,7 @@ let state: AppState = {
   folder: { state: 'off' },
   ms: { state: 'off' },
   excel: { state: 'off' },
+  account: { state: 'off' },
   wb: false,
   words: [],
   wordMap: new Map(),
@@ -916,6 +934,10 @@ export function setMs(p: Partial<MsInfo>, replace = false) {
   set({ ms: replace ? ({ state: 'off', ...p } as MsInfo) : { ...state.ms, ...p } });
 }
 
+export function setAccount(p: Partial<AccountInfo>, replace = false) {
+  set({ account: replace ? ({ state: 'off', ...p } as AccountInfo) : { ...state.account, ...p } });
+}
+
 export function setExcel(p: Partial<ExcelInfo>, replace = false) {
   set({ excel: replace ? ({ state: 'off', ...p } as ExcelInfo) : { ...state.excel, ...p } });
 }
@@ -928,18 +950,26 @@ export function clearExcelChanges() {
 // The stamp never goes backwards (clock changes), and stays close to Date.now() for older app versions in other tabs.
 // Call inside a transaction that covers db.kv.
 // The status marks use the same scheme with kv.marksDirty, sharing the one dirtyStamp.
+// The account has its own queues (kv acctDirty / acctMarksDirty, plan 2026-12-05-accounts D5), bumped here in the same
+// transaction and cleared only by the account push. Older app versions bump only `dirty`/`marksDirty` (boot recheck).
+const ACCT_QUEUE = { dirty: 'acctDirty', marksDirty: 'acctMarksDirty' } as const;
+const acctQueueKey = (kind: ProgressKind) => (kind === 'events' ? ACCT_QUEUE.dirty : ACCT_QUEUE.marksDirty);
+
 async function bumpDirty(key: 'dirty' | 'marksDirty', month: string) {
   const dirty = await kvGet<Record<string, number>>(key, {});
+  const acct = await kvGet<Record<string, number>>(ACCT_QUEUE[key], {});
   const last = await kvGet<number>('dirtyStamp', 0);
   const stamp = Math.max(Date.now(), last + 1, (dirty[month] ?? 0) + 1);
   dirty[month] = stamp;
+  acct[month] = stamp;
   await kvSet(key, dirty);
+  await kvSet(ACCT_QUEUE[key], acct);
   await kvSet('dirtyStamp', stamp);
 }
 const markDirty = (month: string) => bumpDirty('dirty', month);
 const markMarksDirty = (month: string) => bumpDirty('marksDirty', month);
 
-async function clearDirtyKey(key: 'dirty' | 'marksDirty', month: string, stamp: number): Promise<void> {
+async function clearDirtyKey(key: 'dirty' | 'marksDirty' | 'acctDirty' | 'acctMarksDirty', month: string, stamp: number): Promise<void> {
   await db.transaction('rw', db.kv, async () => {
     const dirty = await kvGet<Record<string, number>>(key, {});
     if ((dirty[month] ?? 0) <= stamp) delete dirty[month];
@@ -963,6 +993,61 @@ export async function dirtyMarkMonths(): Promise<Record<string, number>> {
 
 export function clearMarkDirty(month: string, stamp: number): Promise<void> {
   return clearDirtyKey('marksDirty', month, stamp);
+}
+
+/** Months of this device's reviews (`events`) or marks queued for the account: month → stamp (D5). */
+export async function dirtyAcctMonths(kind: ProgressKind): Promise<Record<string, number>> {
+  return { ...(await kvGet<Record<string, number>>(acctQueueKey(kind), {})) };
+}
+
+/** Forget an account month once pushed, unless it changed again after `stamp`. */
+export function clearAcctDirty(kind: ProgressKind, month: string, stamp: number): Promise<void> {
+  return clearDirtyKey(acctQueueKey(kind), month, stamp);
+}
+
+/** Queue months for the account push (a first sign-in, the boot recheck); the push skips unchanged ones. */
+export async function queueAcctMonths(kind: ProgressKind, months: string[]): Promise<void> {
+  if (!months.length) return;
+  await db.transaction('rw', db.kv, async () => {
+    const key = acctQueueKey(kind);
+    const queue = await kvGet<Record<string, number>>(key, {});
+    const stamp = Math.max(Date.now(), (await kvGet<number>('dirtyStamp', 0)) + 1);
+    for (const m of months) if (/^\d{4}-\d{2}$/.test(m)) queue[m] = Math.max(stamp, (queue[m] ?? 0) + 1);
+    await kvSet(key, queue);
+    await kvSet('dirtyStamp', stamp);
+  });
+}
+
+/** Months this device holds own reviews (`events`) or marks for. */
+export async function ownMonths(kind: ProgressKind): Promise<string[]> {
+  const me = state.device;
+  if (kind === 'events') {
+    const events = await db.events.where('dev').equals(me).toArray();
+    return [...new Set(events.map((e) => monthOf(e)))].sort();
+  }
+  const prefix = `${MARKS_PREFIX}${me}:`;
+  const rows = await db.kv.where('k').startsWith(prefix).toArray();
+  return rows.filter((r) => Array.isArray(r.v) && r.v.length > 0).map((r) => r.k.slice(prefix.length)).filter((m) => /^\d{4}-\d{2}$/.test(m)).sort();
+}
+
+/** Every stored row of other devices, grouped by device and month (the account's fill, D6). */
+export async function foreignMonths(): Promise<{ events: Map<string, ReviewEvent[]>; marks: Map<string, StatusMark[]> }> {
+  const me = state.device;
+  const events = new Map<string, ReviewEvent[]>();
+  for (const e of await db.events.toArray()) {
+    if (!e.dev || e.dev === me) continue;
+    const k = `${e.dev}/${monthOf(e)}`;
+    const l = events.get(k);
+    if (l) l.push(e);
+    else events.set(k, [e]);
+  }
+  const marks = new Map<string, StatusMark[]>();
+  for (const row of await db.kv.where('k').startsWith(MARKS_PREFIX).toArray()) {
+    const key = parseMarkKey(row.k);
+    if (!key || key.device === me || !Array.isArray(row.v) || !row.v.length) continue;
+    marks.set(`${key.device}/${key.month}`, (row.v as StatusMark[]).map((m) => ({ ...m, dev: key.device, mo: key.month })));
+  }
+  return { events, marks };
 }
 
 /** Record one review on this device and update the card at once. The card memo is left alone (memo D3). */
@@ -1298,6 +1383,9 @@ export async function renewDeviceId(): Promise<string> {
     await kvSet('deviceId', id);
     await kvSet('dirty', {});
     await kvSet('marksDirty', {});
+    await kvSet('acctDirty', {});
+    await kvSet('acctMarksDirty', {});
+    await db.kv.delete('acctSig');
   });
   gen++;
   set({ device: id });

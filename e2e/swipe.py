@@ -3,6 +3,7 @@ committed on release with no tap; Not studied / Not known → Studying → Maste
 shorter than the threshold changes nothing; Undo reverts. The status icon and the Wrong toggle are on the row itself.
 Real touch input through CDP. No personal data; screenshots go to E2E_OUT only when SHOTS=1."""
 import asyncio, os, re, sys
+from wbflag import signin_seen
 from playwright.async_api import async_playwright, expect
 
 U = os.environ.get('HUGO_URL', 'http://localhost:4173/HugoChineseAPP/')
@@ -30,6 +31,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(**p.devices['iPhone 13'], service_workers='block')
+        await signin_seen(ctx)
         pg = await ctx.new_page()
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))

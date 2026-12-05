@@ -6,7 +6,7 @@
 // Microsoft reconnect/error, "reload needed"), each logged once when it changes. Never read: the account, the repository,
 // workbook names and paths, the folder name, the file name setting, the import source.
 // Everything is scrubbed when captured (`scrub`), so nothing unscrubbed is ever stored. In this order:
-//   1. secrets → [secret]: Claude keys, GitHub tokens, sync keys (hz1.…, they hold the token), JWTs, Bearer values,
+//   1. secrets → [secret]: Claude keys, GitHub tokens, sync keys (hz1.…, they hold the token), Supabase keys (sb_…), JWTs, Bearer values,
 //      code/token/access_token/refresh_token/key query parameters;
 //   2. emails → [email];
 //   3. URLs: on the app's origin → file basename (+ :line:col), elsewhere → host only;
@@ -63,6 +63,7 @@ const SECRETS: [RegExp, string][] = [
   [/\bgithub_pat_\w+/g, '[secret]'],
   [/\bgh[pousr]_[A-Za-z0-9]+/g, '[secret]'],
   [/\bhz1\.[\w-]+/g, '[secret]'],
+  [/\bsb_(?:publishable|secret)_[\w-]+/g, '[secret]'],
   [/\beyJ[\w-]*\.[\w-]+\.[\w-]*/g, '[secret]'],
   [/\bBearer\s+[^\s,;"']+/gi, 'Bearer [secret]'],
   [/(^|[?&#;\s])(code|token|access_token|refresh_token|id_token|key)=[^&#\s"']+/gi, '$1$2=[secret]'],

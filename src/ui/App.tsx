@@ -1,6 +1,7 @@
 import { Activity, addTransitionType, lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { applyUpdate, onUpdateReady } from '../lib/pwa';
 import { getState, useApp } from '../lib/store';
+import { accountConfigured } from '../lib/account/config';
 import { pref, setPref } from '../lib/db';
 import { removeClaudeKey } from '../lib/explain';
 import { Icon, Toaster } from './common';
@@ -22,6 +23,7 @@ const load = {
   grammar: () => import('./grammar/GrammarPage'),
   stats: () => import('./Stats'),
   settings: () => import('./Settings'),
+  signin: () => import('./account/SignIn'),
 };
 const Review = lazy(() => load.review().then((m) => ({ default: m.Review })));
 const CardsPage = lazy(() => load.cards().then((m) => ({ default: m.CardsPage })));
@@ -29,6 +31,7 @@ const Words = lazy(() => load.words().then((m) => ({ default: m.Words })));
 const GrammarPage = lazy(() => load.grammar().then((m) => ({ default: m.GrammarPage })));
 const Stats = lazy(() => load.stats().then((m) => ({ default: m.Stats })));
 const Report = lazy(() => load.stats().then((m) => ({ default: m.Report })));
+const SignIn = lazy(() => load.signin().then((m) => ({ default: m.SignIn })));
 const Settings = lazy(() => load.settings().then((m) => ({ default: m.Settings })));
 
 let preloaded = false;
@@ -57,16 +60,16 @@ function preloadScreens(): void {
 const KEPT = ['sheets', 'grammar', 'settings'] as const;
 type Kept = (typeof KEPT)[number];
 const isKept = (p: string): p is Kept => (KEPT as readonly string[]).includes(p);
-const ROUTES = ['review', 'cards', 'today', 'words', 'grammar', 'stats', 'settings', 'report', 'link', 'quick', 'sheets'];
+const ROUTES = ['review', 'cards', 'today', 'words', 'grammar', 'stats', 'settings', 'report', 'link', 'quick', 'signin', 'sheets'];
 
 // How deep a route is: tabs 0; a Grammar point, or Settings › Advanced, 1; a screen under Advanced, 2; a Words entry 3. Full-screen
 // Cards, Review and the link page are not part of the hierarchy (null: they fade).
 function depth(r: string[]): number | null {
   const [p, ...rest] = r;
-  if (p === 'review' || p === 'cards' || p === 'link') return null;
+  if (p === 'review' || p === 'cards' || p === 'link' || p === 'signin') return null;
   if (p === 'words') return rest.length ? 3 : 2;
   if (p === 'today' || p === 'stats' || p === 'report') return 2;
-  if (p === 'settings') return rest.length ? 1 : 0;
+  if (p === 'settings') return rest[0] === 'users' ? 2 : rest.length ? 1 : 0;
   if (p === 'grammar') return rest.length ? 1 : 0;
   return 0;
 }
@@ -128,7 +131,7 @@ const TABS = [
   { id: 'grammar', label: 'Grammar', icon: 'grammar', wb: true },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
-const TITLES: Record<string, string> = { sheets: 'Sheets', settings: 'Settings', today: 'Today', words: 'Words', grammar: 'Grammar', stats: 'Stats', report: 'Import report', link: 'Link', review: 'Review', cards: 'Cards' };
+const TITLES: Record<string, string> = { sheets: 'Sheets', settings: 'Settings', today: 'Today', words: 'Words', grammar: 'Grammar', stats: 'Stats', report: 'Import report', link: 'Link', review: 'Review', cards: 'Cards', signin: 'Sign in' };
 // Screens reached from Settings › Advanced keep the Settings tab lit.
 const UNDER_SETTINGS = ['today', 'words', 'stats', 'report'];
 
@@ -167,7 +170,7 @@ export function App() {
   useEffect(() => {
     if (hidden) location.replace('#/sheets');
   }, [hidden, page]);
-  const inReview = screen === 'review' || screen === 'cards';
+  const inReview = screen === 'review' || screen === 'cards' || screen === 'signin';
   useEffect(() => {
     document.title = screen === 'sheets' ? 'Hugo 中文' : `${TITLES[screen] ?? 'Hugo 中文'} · Hugo 中文`;
   }, [screen]);
@@ -182,6 +185,19 @@ export function App() {
     }
     removeClaudeKey().catch(() => undefined);
   }, [ready]);
+  // First launch (D14): a public device with accounts built in, nobody signed in, never asked, on the default route.
+  const acctState = useApp((s) => s.account.state);
+  useEffect(() => {
+    if (!ready || wb || acctState !== 'guest' || !accountConfigured()) return;
+    const h = location.hash.replace(/^#\/?/, '');
+    if (h !== '' && h !== 'sheets') return;
+    try {
+      if (localStorage.getItem('hz.acct.prompted')) return;
+    } catch {
+      return;
+    }
+    location.replace('#/signin');
+  }, [ready, wb, acctState]);
   useEffect(() => {
     if (ready) preloadScreens();
   }, [ready]);
@@ -254,6 +270,9 @@ export function App() {
       break;
     case 'report':
       view = hidden ? null : <Report />;
+      break;
+    case 'signin':
+      view = <SignIn />;
       break;
     case 'link':
       view = <LinkPage keyText={rest.join('/')} />;

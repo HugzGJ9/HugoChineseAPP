@@ -6,8 +6,8 @@ import { speak } from '../lib/speech';
 import {
   BookOpen, BookText, CalendarDays, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed,
   CircleDot, CircleX, Clock, Cloud, Crown, Download, Ellipsis, ExternalLink, Eye, FileText, Folder, Globe, Info, KeyRound, Layers, List,
-  ListChecks, ListFilter, Lock, PenLine, Plus, RefreshCw, Search, Settings, Shuffle, Smartphone, Sparkles, SquareDashed, Table2, Trash2,
-  Undo2, Upload, Volume2, Wifi, X, Zap, type LucideIcon,
+  ListChecks, ListFilter, Lock, LogOut, Mail, PenLine, Plus, RefreshCw, Search, Settings, ShieldCheck, Shuffle, Smartphone, Sparkles, SquareDashed, Table2, Trash2,
+  Undo2, Upload, User, Users, Volume2, Wifi, X, Zap, type LucideIcon,
 } from 'lucide-react';
 
 // One outline icon set: Lucide, tree-shaken (named imports only). Names are the app's own; `filled` (the selected tab)
@@ -59,6 +59,11 @@ const paths: Record<string, LucideIcon> = {
   wifi: Wifi,
   outline: SquareDashed,
   cards: Layers,
+  user: User,
+  users: Users,
+  mail: Mail,
+  shield: ShieldCheck,
+  'log-out': LogOut,
   'st-new': CircleDashed,
   'st-studying': CircleDot,
   'st-notknown': CircleX,

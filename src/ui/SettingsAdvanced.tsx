@@ -6,6 +6,7 @@ import { pref, setPref } from '../lib/db';
 import { lastBackup, requestPersist, restoreBackup, saveBackupFile, storageStatus } from '../lib/backup';
 import { CFDICT_CREDIT } from '../lib/french';
 import { lexiconMeta } from '../lib/lexicon';
+import { forgetSessionHere } from '../lib/account';
 import { Cell, formatAgo, Icon, Row, Section, SwitchRow, toast, TopBar } from './common';
 import { SyncSettings } from './Setup';
 import { MicrosoftDiagnostics } from './Microsoft';
@@ -155,7 +156,7 @@ function DataSettings({ wb }: { wb: boolean }) {
           center
           label="Clear this device"
           onClick={() => {
-            if (confirmWipe(syncOff)) wipeAll();
+            if (confirmWipe(syncOff)) void forgetSessionHere().catch(() => undefined).then(() => wipeAll());
           }}
         />
       </Section>
