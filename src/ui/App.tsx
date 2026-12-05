@@ -1,7 +1,7 @@
 import { Activity, addTransitionType, lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react';
 import { applyUpdate, onUpdateReady } from '../lib/pwa';
 import { getState, useApp } from '../lib/store';
-import { accountConfigured } from '../lib/account';
+import { accountConfigured } from '../lib/account/config';
 import { pref, setPref } from '../lib/db';
 import { removeClaudeKey } from '../lib/explain';
 import { Icon, Toaster } from './common';

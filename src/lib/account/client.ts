@@ -7,9 +7,10 @@
 // `AccountAuth` is the narrow part of supabase-js the app uses, so the tests run on fake.ts without the library.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountEnv } from './config';
+import { AUTH_KEY, authStorage, hasStoredSession, setAuthStorageForTests } from './storage';
 import { AccountError, isAccountError, supabaseBackend, type AccountBackend, type AccountErrorKind } from './backend';
 
-export const AUTH_KEY = 'hz.acct.auth';
+export { AUTH_KEY, authStorage, hasStoredSession };
 
 export interface AuthUser {
   id: string;
@@ -44,27 +45,6 @@ export interface Connection {
 }
 
 // ---------- storage ----------
-
-let testStorage: Storage | null | undefined;
-
-/** Where the session and the pending sign-in live (localStorage; per device in tests). */
-export function authStorage(): Storage | null {
-  if (testStorage !== undefined) return testStorage;
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Whether a session is stored here, without loading the library. */
-export function hasStoredSession(): boolean {
-  try {
-    return !!authStorage()?.getItem(AUTH_KEY);
-  } catch {
-    return false;
-  }
-}
 
 /** Remove the stored session and PKCE verifier (after a local sign-out that could not reach the server). */
 export function dropStoredSession(): void {
@@ -107,13 +87,17 @@ export function authError(e: unknown, fallback: AccountErrorKind = 'denied'): Ac
 
 // ---------- the library ----------
 
+declare const __HZ_ACCOUNTS__: boolean;
+
 let client: Promise<SupabaseClient> | null = null;
 
 /** The Supabase client (loads the `supabase` chunk once). Throws AccountError 'offline' when the chunk can't load. */
 export function getClient(): Promise<SupabaseClient> {
   if (!client) {
     const { url, key } = accountEnv();
-    client = import('@supabase/supabase-js').then((m) =>
+    // A build without an account backend has no supabase chunk at all (constant false: the import is left out).
+    const lib = __HZ_ACCOUNTS__ ? import('@supabase/supabase-js') : Promise.reject(new Error('No account backend in this build'));
+    client = lib.then((m) =>
       m.createClient(url, key, {
         auth: {
           flowType: 'pkce',
@@ -247,5 +231,5 @@ export function connectedAlready(): boolean {
 /** Tests: use this connection and storage instead of supabase-js and localStorage (`null` = back to the real ones). */
 export function setConnectionForTests(c: Connection | null, storage?: Storage | null): void {
   testConn = c;
-  testStorage = c ? (storage ?? null) : undefined;
+  setAuthStorageForTests(c ? (storage ?? null) : undefined);
 }

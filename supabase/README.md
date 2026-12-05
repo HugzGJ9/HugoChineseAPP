@@ -38,8 +38,10 @@ An admin account can't delete itself from the app; delete it from Authentication
 
 ## Security Advisor
 
-The Advisor flags `touch_account`, `delete_my_account`, `admin_list_users` and `admin_set_role` as SECURITY DEFINER functions
-in an exposed schema. That is intended: they are the only writers of `accounts` and `devices`, run with a fixed empty
+The Advisor flags `touch_account`, `push_progress`, `push_settings`, `delete_my_account`, `admin_list_users` and
+`admin_set_role` as SECURITY DEFINER functions in an exposed schema. That is intended: they are the only writers of
+`accounts`, `devices`, `progress` (`push_progress` enforces the device claim) and `account_settings` (`push_settings` keeps
+the newer settings), run with a fixed empty
 `search_path`, take the user from the signed JWT (`auth.uid()`), and the admin ones check role admin and aal2 inside.
 `anon` can execute none of them. Any other finding is worth a look.
 

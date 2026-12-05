@@ -13,7 +13,9 @@ export default defineConfig(({ mode }) => {
   const origin = accountOrigin(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY);
   return {
   base: BASE,
-  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  // __HZ_ACCOUNTS__: whether this build has an account backend. Without one, account/client.ts never imports supabase-js,
+  // so the build has no supabase chunk and the service worker precaches none (plan 2026-12-05-accounts D13).
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION), __HZ_ACCOUNTS__: JSON.stringify(!!origin) },
   plugins: [
     react(),
     {
@@ -75,7 +77,7 @@ export default defineConfig(({ mode }) => {
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined;
-          if (id.includes('@supabase/')) return 'supabase';
+          if (origin && id.includes('@supabase/')) return 'supabase';
           if (id.includes('hanzi-writer')) return 'hanzi-writer';
           if (id.includes('ts-fsrs')) return 'fsrs';
           if (id.includes('pinyin-pro')) return 'pinyin-pro';

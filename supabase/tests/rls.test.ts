@@ -161,7 +161,7 @@ describe('meta', () => {
     expect(schema).toEqual({ anon: false, auth: false });
   });
 
-  it('gives authenticated no DELETE anywhere, no write on accounts/devices, and only body-level writes elsewhere', async () => {
+  it('gives authenticated no DELETE anywhere, and no write on any table', async () => {
     const { rows } = await db.query<{ relname: string; del: boolean; trunc: boolean; ins: boolean; upd: boolean }>(`
       select c.relname, has_table_privilege('authenticated', c.oid, 'DELETE') as del,
              has_table_privilege('authenticated', c.oid, 'TRUNCATE') as trunc,
@@ -170,15 +170,7 @@ describe('meta', () => {
         from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')`);
     const by = Object.fromEntries(rows.map((r) => [r.relname, r]));
     for (const t of TABLES) expect([t, by[t].del, by[t].trunc]).toEqual([t, false, false]);
-    for (const t of ['accounts', 'devices']) expect([t, by[t].ins, by[t].upd]).toEqual([t, false, false]);
-
-    const col = async (table: string, column: string, priv: string) => (await db.query<{ ok: boolean }>(
-      'select has_column_privilege($1, $2, $3, $4) as ok', ['authenticated', `public.${table}`, column, priv])).rows[0].ok;
-    for (const c of ['n', 'rev', 'updated_at']) {
-      expect([c, await col('progress', c, 'INSERT'), await col('progress', c, 'UPDATE')]).toEqual([c, false, false]);
-    }
-    for (const c of ['user_id', 'device', 'kind', 'month']) expect([c, await col('progress', c, 'UPDATE')]).toEqual([c, false]);
-    for (const c of ['rev', 'updated_at', 'user_id']) expect([c, await col('account_settings', c, 'UPDATE')]).toEqual([c, false]);
+    for (const t of TABLES) expect([t, by[t].ins, by[t].upd]).toEqual([t, false, false]);
   });
 });
 
@@ -219,11 +211,9 @@ describe('isolation', () => {
       [A.id, JSON.stringify({ v: 1, updatedAt: 2 })]))).toBe('42501');
 
     const before = await progressRow(A.id, 'pc', 'events', '2026-10');
-    const changed = await as(claims(B), async (tx) => [
-      (await tx.query('update public.progress set body = body where user_id = $1', [A.id])).affectedRows,
-      (await tx.query("update public.account_settings set body = '{\"v\":1,\"updatedAt\":99}' where user_id = $1", [A.id])).affectedRows,
-    ]);
-    expect(changed).toEqual([0, 0]);
+    expect(await state(q(claims(B), 'update public.progress set body = body where user_id = $1', [A.id]))).toBe('42501');
+    expect(await state(q(claims(B), "update public.account_settings set body = '{\"v\":1,\"updatedAt\":99}' where user_id = $1",
+      [A.id]))).toBe('42501');
     expect(await progressRow(A.id, 'pc', 'events', '2026-10')).toEqual(before);
     const { rows: [s] } = await db.query<{ body: { updatedAt: number } }>('select body from public.account_settings where user_id = $1', [A.id]);
     expect(s.body.updatedAt).toBe(1);
@@ -411,29 +401,78 @@ describe('body checks', () => {
     expect(accepted).toBeGreaterThanOrEqual(15);
   });
 
-  it('sets n, rev and updated_at on the server whatever the client sends', async () => {
+  it('sets n, rev and updated_at on the server; clients cannot write them, or any progress column', async () => {
     const A = await newUser();
+    const c = randomUUID();
+    await touch(claims(A), 'pc', c);
     const insert = (cols: string, vals: string) => q(claims(A),
-      `insert into public.progress (user_id, device, kind, month, body, ${cols}) values ($1, 'pc', 'events', '2026-02', $2::jsonb, ${vals})`,
+      `insert into public.progress (user_id, device, kind, month, body${cols}) values ($1, 'pc', 'events', '2026-02', $2::jsonb${vals})`,
       [A.id, JSON.stringify(eventsBody('pc', '2026-02'))]);
-    expect(await state(insert('n', '999'))).toBe('42501');
-    expect(await state(insert('rev', '1'))).toBe('42501');
-    expect(await state(insert('updated_at', "'2000-01-01'"))).toBe('42501');
+    for (const [cols, vals] of [['', ''], [', n', ', 999'], [', rev', ', 1'], [', updated_at', ", '2000-01-01'"]]) {
+      expect([cols, await state(insert(cols, vals))]).toEqual([cols, '42501']);
+    }
 
     const { rows: [{ m }] } = await db.query<{ m: number }>('select coalesce(max(rev), 0)::bigint as m from public.progress');
-    await q(claims(A), "insert into public.progress (user_id, device, kind, month, body) values ($1, 'pc', 'events', '2026-02', $2::jsonb)",
-      [A.id, JSON.stringify(eventsBody('pc', '2026-02', [['a'], ['b'], ['c']]))]);
+    await push(claims(A), 'pc', 'events', '2026-02', eventsBody('pc', '2026-02', [['a'], ['b'], ['c']]), c);
     const one = await progressRow(A.id, 'pc', 'events', '2026-02');
     expect(one.n).toBe(3);
     expect(one.rev).toBeGreaterThan(m);
 
-    for (const set of ['n = 0', 'rev = 1', "updated_at = '2000-01-01'", "month = '2026-03'"]) {
+    for (const set of ['body = body', 'n = 0', 'rev = 1', "updated_at = '2000-01-01'", "month = '2026-03'"]) {
       expect([set, await state(q(claims(A), `update public.progress set ${set} where user_id = $1`, [A.id]))]).toEqual([set, '42501']);
     }
-    await q(claims(A), "update public.progress set body = jsonb_set(body, '{events}', '[[1]]') where user_id = $1", [A.id]);
+    expect(await progressRow(A.id, 'pc', 'events', '2026-02')).toEqual(one);
+    await push(claims(A), 'pc', 'events', '2026-02', eventsBody('pc', '2026-02', [[1]]), c);
     const two = await progressRow(A.id, 'pc', 'events', '2026-02');
     expect(two.n).toBe(1);
     expect(two.rev).toBeGreaterThan(one.rev);
+  });
+
+  it("refuses a direct write that would bypass push_progress's device claim", async () => {
+    const A = await newUser();
+    const c1 = randomUUID();
+    await touch(claims(A), 'phone', c1);
+    await push(claims(A), 'phone', 'events', '2026-06', eventsBody('phone', '2026-06', [['mine', 'n', 1, 3]]), c1);
+    const held = await progressRow(A.id, 'phone', 'events', '2026-06');
+    // A second install of the same account (no claim) tries to replace the month directly, or to add one.
+    const other = JSON.stringify(eventsBody('phone', '2026-06', [['other', 'n', 1, 1]]));
+    expect(await state(q(claims(A), "update public.progress set body = $2::jsonb where user_id = $1 and device = 'phone'",
+      [A.id, other]))).toBe('42501');
+    expect(await state(q(claims(A), "insert into public.progress (user_id, device, kind, month, body) values ($1, 'phone', 'events', '2026-06', $2::jsonb) on conflict do nothing",
+      [A.id, other]))).toBe('42501');
+    expect(await state(q(claims(A), "insert into public.progress (user_id, device, kind, month, body) values ($1, 'phone', 'marks', '2026-06', $2::jsonb)",
+      [A.id, JSON.stringify(marksBody('phone', '2026-06'))]))).toBe('42501');
+    expect(await progressRow(A.id, 'phone', 'events', '2026-06')).toEqual(held);
+    expect(await progressRow(A.id, 'phone', 'marks', '2026-06')).toBeUndefined();
+  });
+
+  it('spends no rev and checks no storage budget when an unclaimed push finds its month already stored', async () => {
+    const A = await newUser();
+    const lastRev = async () => (await db.query<{ v: number }>('select last_value::bigint as v from private.rev_seq')).rows[0].v;
+    await push(claims(A), 'pc', 'events', '2021-01', eventsBody('pc', '2021-01'), null);
+    const held = await progressRow(A.id, 'pc', 'events', '2021-01');
+    const before = await lastRev();
+    expect(await push(claims(A), 'pc', 'events', '2021-01', eventsBody('pc', '2021-01', [['x', 'n', 1, 1]]), null))
+      .toEqual({ rev: null, written: false });
+    expect(await lastRev()).toBe(before);
+    expect(await progressRow(A.id, 'pc', 'events', '2021-01')).toEqual(held);
+
+    // Fill the account to just under 30 MB with other months (bulk load, no trigger).
+    const big = (month: string) => JSON.stringify(eventsBody('pc', month, [['id', randomBytes(1_400_000).toString('base64')]]));
+    await db.transaction(async (tx) => {
+      await tx.query('set local session_replication_role = replica');
+      for (let i = 1; i <= 16; i++) {
+        const month = i <= 12 ? `2023-${String(i).padStart(2, '0')}` : `2022-${String(i - 12).padStart(2, '0')}`;
+        await tx.query(`insert into public.progress (user_id, device, kind, month, body, n, rev)
+                        values ($1, 'pc', 'events', $2, $3::jsonb, 1, nextval('private.rev_seq'))`, [A.id, month, big(month)]);
+      }
+    });
+    // A new big month no longer fits; the same body for the stored month is a no-op, not 'account storage full'.
+    expect(await state(push(claims(A), 'pc', 'events', '2021-02', JSON.parse(big('2021-02')), null))).toBe('54000');
+    const before2 = await lastRev();
+    expect(await push(claims(A), 'pc', 'events', '2021-01', JSON.parse(big('2021-01')), null)).toEqual({ rev: null, written: false });
+    expect(await lastRev()).toBe(before2);
+    expect(await progressRow(A.id, 'pc', 'events', '2021-01')).toEqual(held);
   });
 });
 
@@ -450,6 +489,20 @@ describe('settings', () => {
     expect(r2).toBeGreaterThan(r1!);
     const [s] = await q<{ body: { newVocab: number }; rev: number }>(claims(A), 'select body, rev from public.account_settings');
     expect(s).toEqual({ body: { v: 1, updatedAt: 200, newVocab: 20 }, rev: r2 });
+  });
+
+  it("refuses a direct write that would bypass push_settings's newer-wins rule", async () => {
+    const A = await newUser();
+    const r = await pushSettings(claims(A), { v: 1, updatedAt: 100, newVocab: 10 });
+    const older = JSON.stringify({ v: 1, updatedAt: 1, newVocab: 1 });
+    expect(await state(q(claims(A), 'update public.account_settings set body = $1::jsonb', [older]))).toBe('42501');
+    expect(await state(q(claims(A), 'insert into public.account_settings (user_id, body) values ($1, $2::jsonb) on conflict (user_id) do nothing',
+      [A.id, older]))).toBe('42501');
+    const B = await newUser();
+    expect(await state(q(claims(B), 'insert into public.account_settings (user_id, body) values ($1, $2::jsonb)', [B.id, older]))).toBe('42501');
+    expect(await q(claims(B), 'select 1 from public.account_settings')).toEqual([]);
+    const [s] = await q<{ body: unknown; rev: number }>(claims(A), 'select body, rev from public.account_settings');
+    expect(s).toEqual({ body: { v: 1, updatedAt: 100, newVocab: 10 }, rev: r });
   });
 
   it('rejects settings without a numeric updatedAt or over 20 KB', async () => {
@@ -480,6 +533,25 @@ describe('roles', () => {
         .toEqual([aal, '42501']);
     }
     expect([await roleOf(U), await roleOf(V)]).toEqual(['standard', 'standard']);
+  });
+
+  it('hides role_set_by from the account owner but keeps the other account columns readable', async () => {
+    const admin = await newUser();
+    const U = await newUser();
+    await makeAdmin(admin);
+    await touch(claims(U), 'pc', randomUUID());
+    await q(claims(admin, { aal: 'aal2' }), 'select public.admin_set_role($1, $2)', [U.id, 'premium']);
+    for (const sql of ['select role_set_by from public.accounts', 'select * from public.accounts',
+      'select to_jsonb(a) from public.accounts a', "select 1 from public.accounts where role_set_by is not null"]) {
+      expect([sql, await state(q(claims(U), sql))]).toEqual([sql, '42501']);
+    }
+    const [a] = await q<Record<string, unknown>>(claims(U),
+      'select user_id, email, provider, role, created_at, last_seen, role_set_at from public.accounts');
+    expect(a).toMatchObject({ user_id: U.id, role: 'premium' });
+    expect(a.role_set_at).not.toBeNull();
+    const [{ x }] = await q<{ x: { account: Record<string, unknown> } }>(claims(U), 'select public.export_my_data() as x');
+    expect(Object.keys(x.account).sort()).toEqual(['created_at', 'email', 'last_seen', 'provider', 'role', 'role_set_at', 'user_id']);
+    expect(JSON.stringify(x)).not.toContain(admin.id);
   });
 
   it('takes email and provider from the JWT and never changes the role on touch', async () => {

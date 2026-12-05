@@ -91,15 +91,17 @@ create trigger stamp_settings before insert or update on public.account_settings
 
 -- Row level security: every table, own rows only. Supabase grants everything in `public` to anon and authenticated by
 -- default: take it all back, then grant the minimum. No DELETE grant anywhere (rows leave via delete_my_account).
+-- progress and account_settings have no client write at all: rows change only through push_progress (device claim)
+-- and push_settings (newer updatedAt wins).
+-- accounts is readable without role_set_by (which admin set the role): column grants.
 alter table public.accounts         enable row level security;
 alter table public.devices          enable row level security;
 alter table public.progress         enable row level security;
 alter table public.account_settings enable row level security;
 
 revoke all on public.accounts, public.devices, public.progress, public.account_settings from public, anon, authenticated;
-grant select on public.accounts, public.devices, public.progress, public.account_settings to authenticated;
-grant insert (user_id, device, kind, month, body), update (body) on public.progress to authenticated;
-grant insert (user_id, body), update (body) on public.account_settings to authenticated;
+grant select (user_id, email, provider, role, created_at, last_seen, role_set_at) on public.accounts to authenticated;
+grant select on public.devices, public.progress, public.account_settings to authenticated;
 
 create policy "own account: read" on public.accounts for select to authenticated
   using (user_id = (select auth.uid()));
@@ -107,16 +109,8 @@ create policy "own devices: read" on public.devices for select to authenticated
   using (user_id = (select auth.uid()));
 create policy "own progress: read" on public.progress for select to authenticated
   using (user_id = (select auth.uid()));
-create policy "own progress: add" on public.progress for insert to authenticated
-  with check (user_id = (select auth.uid()));
-create policy "own progress: change" on public.progress for update to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "own settings: read" on public.account_settings for select to authenticated
   using (user_id = (select auth.uid()));
-create policy "own settings: add" on public.account_settings for insert to authenticated
-  with check (user_id = (select auth.uid()));
-create policy "own settings: change" on public.account_settings for update to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- Admin = role admin AND a session verified with a second factor (aal2). Checked inside every admin function.
 create function private.require_admin() returns uuid
@@ -161,8 +155,9 @@ begin
 end $$;
 
 -- One month of one device. The claiming install replaces it; any other month is stored only if the account has none.
+-- SECURITY DEFINER: the only writer of progress (clients have no INSERT/UPDATE). Every row it touches is the caller's.
 create function public.push_progress(p_device text, p_kind text, p_month text, p_body jsonb, p_claim uuid)
-returns jsonb language plpgsql security invoker set search_path = '' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   r   bigint;
@@ -175,6 +170,12 @@ begin
     returning p.rev into r;
     return jsonb_build_object('rev', r, 'written', true);
   end if;
+  -- Already stored: nothing to do. Checked first because the BEFORE trigger fires (spending a rev, checking the storage
+  -- budget) before ON CONFLICT DO NOTHING finds the row; the ON CONFLICT still covers a concurrent insert.
+  if exists (select 1 from public.progress p
+              where p.user_id = uid and p.device = p_device and p.kind = p_kind and p.month = p_month) then
+    return jsonb_build_object('rev', null, 'written', false);
+  end if;
   insert into public.progress as p (user_id, device, kind, month, body)
   values (uid, p_device, p_kind, p_month, p_body)
   on conflict (user_id, device, kind, month) do nothing
@@ -183,8 +184,9 @@ begin
 end $$;
 
 -- Settings: kept when the account already holds newer ones (returns null then).
+-- SECURITY DEFINER: the only writer of account_settings (clients have no INSERT/UPDATE); writes the caller's row only.
 create function public.push_settings(p_body jsonb)
-returns bigint language plpgsql security invoker set search_path = '' as $$
+returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   r   bigint;
@@ -202,7 +204,8 @@ create function public.export_my_data()
 returns jsonb language sql stable security invoker set search_path = '' as $$
   select jsonb_build_object(
     'format', 'hugo-zhongwen-account', 'version', 1, 'exportedAt', now(),
-    'account', (select to_jsonb(a) - 'role_set_by' from public.accounts a where a.user_id = auth.uid()),
+    'account', (select to_jsonb(a) from (select x.user_id, x.email, x.provider, x.role, x.created_at, x.last_seen,
+                                                x.role_set_at from public.accounts x where x.user_id = auth.uid()) a),
     'devices', coalesce((select jsonb_agg(to_jsonb(d) - 'claim' - 'user_id' order by d.first_seen)
                            from public.devices d where d.user_id = auth.uid()), '[]'::jsonb),
     'settings', (select s.body from public.account_settings s where s.user_id = auth.uid()),
