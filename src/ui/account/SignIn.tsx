@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../lib/store';
 import { appleEnabled, pendingSignIn, sendEmailCode, signInWith, verifyEmailCode } from '../../lib/account';
+import { emailEnabled } from '../../lib/account/config';
 import { Icon } from '../common';
 import { useNoPan } from '../keyboard';
 import { PrivacySheet } from './PrivacySheet';
@@ -128,10 +129,12 @@ export function SignIn() {
             <button type="button" className={`btn block acct-btn${appleEnabled() ? '' : ' primary'}`} disabled={busy} onClick={() => oauth('google')}>
               Continue with Google
             </button>
-            <button type="button" className="btn block acct-btn" disabled={busy} onClick={() => (setErr(''), setStep('email'))}>
-              <Icon name="mail" /> Continue with email
-            </button>
-            {late && (
+            {emailEnabled() && (
+              <button type="button" className="btn block acct-btn" disabled={busy} onClick={() => (setErr(''), setStep('email'))}>
+                <Icon name="mail" /> Continue with email
+              </button>
+            )}
+            {late && emailEnabled() && (
               <p className="notice" role="status">
                 Didn't come back? Use Continue with email.
               </p>

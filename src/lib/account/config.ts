@@ -37,6 +37,19 @@ export function appleEnabled(): boolean {
   return accountConfigured() && accountEnv().apple;
 }
 
+/** Whether "Continue with email" is offered: off unless the EMAIL_SIGNIN variable is set (Hugo, 2026-12-05: Google
+ *  only). `hz.acct.email` = '1' in localStorage turns it on for one browser (e2e, and Hugo's iPhone fallback). */
+export function emailEnabled(): boolean {
+  if (!accountConfigured()) return false;
+  const v = String((import.meta.env as Record<string, unknown>).VITE_EMAIL_SIGNIN ?? '').trim().toLowerCase();
+  if (v === '1' || v === 'true' || v === 'yes') return true;
+  try {
+    return localStorage.getItem('hz.acct.email') === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Where Apple/Google send the sign-in reply: the app's start URL with `?acct=1` (D9). A function: tests have no page. */
 export function accountRedirect(): string {
   return new URL(import.meta.env.BASE_URL, location.origin).href + '?acct=1';

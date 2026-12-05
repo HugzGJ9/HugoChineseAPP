@@ -207,6 +207,8 @@ async def install(ctx, st):
 async def new_ctx(p, b, st, phone=True, dark=False):
     kw = dict(p.devices['iPhone 13']) if phone else {}
     ctx = await b.new_context(**kw, service_workers='block', color_scheme='dark' if dark else 'light', accept_downloads=True)
+    # Email sign-in is hidden unless EMAIL_SIGNIN is set; this browser turns it on (config.ts emailEnabled).
+    await ctx.add_init_script("try { localStorage.setItem('hz.acct.email', '1') } catch (e) {}")
     await install(ctx, st)
     return ctx
 

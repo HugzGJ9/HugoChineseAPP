@@ -53,6 +53,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://batewrvhpnliuqaaavfe.supabase.co' }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_1lEtpyIVgp91xbhOf-voRg_pRsP1Z3y' }}
           VITE_APPLE_SIGNIN: ${{ vars.APPLE_SIGNIN }}
+          VITE_EMAIL_SIGNIN: ${{ vars.EMAIL_SIGNIN }}
       # A secret key value (not the bare prefix a library may contain) or a legacy service_role JWT must never ship.
       - name: No secret keys in the site
         run: "! grep -rIlE 'sb_secret_[A-Za-z0-9_-]{8,}|c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG' dist"
