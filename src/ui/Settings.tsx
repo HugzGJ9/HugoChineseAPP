@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useAppPick } from '../lib/store';
+import { useApp, useAppPick } from '../lib/store';
+import { accountConfigured } from '../lib/account';
 import { pref, setPref } from '../lib/db';
 import { chineseVoices, setVoice, speak, speechAvailable } from '../lib/speech';
 import { Cell, formatAgo, Icon, Row, Section, Segmented, TopBar } from './common';
@@ -7,12 +8,16 @@ import { HANZI_SIZES, hanziSize, setHanziSize, type HanziSize } from './hanziSiz
 import { FileImportButton } from './Today';
 import { SourceSettings } from './Setup';
 import { SettingsAdvanced } from './SettingsAdvanced';
+import { AccountPage, RoleBadge } from './account/AccountPage';
+import { AdminUsers } from './account/AdminUsers';
 import './screens.css';
 
 // Settings follows the iOS Settings app: inset grouped lists, grey section headers, footers for the fine print.
 // `#/settings` is the short page; `#/settings/advanced` holds the rest (SettingsAdvanced).
 export function Settings({ sub }: { sub?: string }) {
   if (sub === 'advanced') return <SettingsAdvanced />;
+  if (sub === 'account') return <AccountPage />;
+  if (sub === 'users') return <AdminUsers />;
   return <SettingsMain />;
 }
 
@@ -22,6 +27,8 @@ function SettingsMain() {
     <div className="main">
       <TopBar title="Settings" />
       <div className="groups">
+        <AccountSection />
+
         <Section title="Lists" footer="Tap to see the credits.">
           <Row href="#/settings/advanced?about" icon="words" iconBg="var(--badge-orange)" label="HSK 3.0" detail="Exam syllabus vocabulary, CLEC, 15 Nov 2025 · 11,000 words" />
         </Section>
@@ -54,6 +61,30 @@ function SettingsMain() {
         </Section>
       </div>
     </div>
+  );
+}
+
+/** First section: sign in (guest) or the signed-in account. Hidden when this build has no account backend. */
+function AccountSection() {
+  const a = useApp((s) => s.account);
+  if (!accountConfigured() || a.state === 'off') return null;
+  if (a.state === 'guest')
+    return (
+      <Section title="Account">
+        <Row href="#/signin" icon="user" iconBg="var(--badge-blue)" label="Sign in" detail="Save your progress on every device" />
+      </Section>
+    );
+  return (
+    <Section title="Account">
+      <Row
+        href="#/settings/account"
+        icon="user"
+        iconBg="var(--badge-blue)"
+        label={a.email ?? 'Account'}
+        detail={a.state === 'out' ? 'Signed out. Tap to sign in again.' : undefined}
+        trailing={a.state === 'in' ? <RoleBadge role={a.role} /> : undefined}
+      />
+    </Section>
   );
 }
 

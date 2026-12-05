@@ -11,6 +11,7 @@ python3 e2e/sandbox.py                            # probe: Web Locks, onLine; sy
 python3 e2e/cards.py                              # Sheets › Cards: typed answers, tones, Draw, deck kept, the Wrong label
 python3 e2e/layout.py                             # phone layout, light and dark: Check in view, panel top edge, menu drags, colours
 python3 e2e/hsk.py                               # public mode: HSK lists, tabs and counts, 7-tap switch, linked row (any build; LEXICON_SAMPLE=1 is fine)
+python3 e2e/account.py                            # accounts, against an in-memory Supabase stub (build with the dummy VITE_SUPABASE_* env; skips without it)
 python3 e2e/grammar.py                            # Grammar tab: 中/FR/EN titles, families, search, meaning card, underlined words, phone back
 python3 e2e/swipe.py                              # Sheets row swipe: left = status up, right = down, Undo
 python3 e2e/explain.py                            # word panel: section order, dictionary, characters, examples (needs LEXICON_SAMPLE=1 build)

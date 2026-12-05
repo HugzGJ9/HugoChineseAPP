@@ -86,34 +86,44 @@ function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-/** Save the backup: the share sheet on iOS ("Save to Files"), a download elsewhere. */
-export async function saveBackupFile(): Promise<void> {
-  const before = await lastBackup();
-  const { bytes, name } = await buildBackup();
-  const type = 'application/gzip';
-  const file = new File([bytes as Uint8Array<ArrayBuffer>], name, { type });
+/**
+ * Save a file the user keeps: the share sheet on iOS ("Save to Files"), a download elsewhere. Throws the share sheet's
+ * AbortError when the user closes it (nothing was saved); any other sharing failure falls back to a download.
+ */
+export async function saveFile(file: File): Promise<void> {
   if (isIOS() && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: name });
+      await navigator.share({ files: [file], title: file.name });
       return;
     } catch (e) {
-      if ((e as DOMException).name === 'AbortError') {
-        // Hugo closed the share sheet: no backup was saved.
-        await kvSet('lastBackup', before);
-        return;
-      }
+      if ((e as DOMException).name === 'AbortError') throw e;
       // Sharing failed: fall back to a download.
     }
   }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  a.download = file.name;
   a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/** Save the backup: the share sheet on iOS ("Save to Files"), a download elsewhere. */
+export async function saveBackupFile(): Promise<void> {
+  const before = await lastBackup();
+  const { bytes, name } = await buildBackup();
+  const type = 'application/gzip';
+  const file = new File([bytes as Uint8Array<ArrayBuffer>], name, { type });
+  try {
+    await saveFile(file);
+  } catch (e) {
+    if ((e as DOMException).name !== 'AbortError') throw e;
+    // Hugo closed the share sheet: no backup was saved.
+    await kvSet('lastBackup', before);
+  }
 }
 
 // ---------- restore ----------

@@ -49,6 +49,13 @@ jobs:
           restore-keys: lexicon-${{ hashFiles('scripts/build-lexicon.mjs', 'scripts/lexicon-lib.mjs') }}-
       # Copies the stroke data, builds the dictionary, type-checks and builds into dist/.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_APPLE_SIGNIN: ${{ vars.APPLE_SIGNIN }}
+      # A secret key value (not the bare prefix a library may contain) or a legacy service_role JWT must never ship.
+      - name: No secret keys in the site
+        run: "! grep -rIlE 'sb_secret_[A-Za-z0-9_-]{8,}|c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG' dist"
       - uses: actions/upload-artifact@v4
         with:
           name: hsk-report
@@ -137,6 +144,11 @@ jobs:
           E2E_REQUIRE_MS: '1'
           HUGO_URL: http://localhost:4175/HugoChineseAPP/
           HUGO_XLSX: ${{ runner.temp }}/sample.xlsx
+          E2E_OUT: ${{ runner.temp }}/e2e-out
+      - name: Account check
+        run: python e2e/account.py
+        env:
+          HUGO_URL: http://localhost:4175/HugoChineseAPP/
           E2E_OUT: ${{ runner.temp }}/e2e-out
       - name: Explain check
         run: python e2e/explain.py

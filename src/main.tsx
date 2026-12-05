@@ -10,6 +10,7 @@ import { toast } from './ui/common';
 import { startPwa } from './lib/pwa';
 import { startWarmOffline } from './lib/strokes';
 import { startDevLog } from './lib/devlog';
+import { startAccount, takeAccountReply } from './lib/account';
 import './styles.css';
 
 // First: errors during boot are on record too (Settings › Copy diagnostics).
@@ -18,9 +19,13 @@ startPwa();
 
 // Back from Microsoft sign-in: the answer leaves the address bar and the route comes back before the first render.
 const auth = takeAuthResponse();
+// Back from Apple/Google sign-in to the account (`?acct=1`): the same, for the account (plan 2026-12-05-accounts D9).
+const acct = takeAccountReply();
 
 init()
   .then(async () => {
+    // The account, in both modes (never throws; supabase-js loads only with a session or a reply).
+    void startAccount(acct);
     // The public app (workbook switch off, D9): no PC folder, workbook, sync or Microsoft code at all.
     if (!getState().wb) return void startWarmOffline();
     onFolderMessage(toast);

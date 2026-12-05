@@ -4,6 +4,15 @@ localStorage `hz.wb` is 'true' (the 7-tap gesture on About sets it). Scripts tha
 WB_ON = "try{if(localStorage.getItem('hz.wb')===null)localStorage.setItem('hz.wb','true')}catch(e){}"
 
 
+# Public-mode scripts mark the sign-in prompt as already shown, so it does not cover the screen they test.
+SIGNIN_SEEN = "try{if(localStorage.getItem('hz.acct.prompted')===null)localStorage.setItem('hz.acct.prompted','true')}catch(e){}"
+
+
+async def signin_seen(ctx):
+    await ctx.add_init_script(SIGNIN_SEEN)
+    return ctx
+
+
 async def workbook_on(ctx):
     await ctx.add_init_script(WB_ON)
     return ctx

@@ -13,7 +13,7 @@ import sys
 import time
 
 from playwright.async_api import async_playwright
-from wbflag import workbook_on
+from wbflag import signin_seen, workbook_on
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_big import make  # noqa: E402
@@ -395,6 +395,7 @@ async def measure_public(b, p):
     cold, warm, errs = [], [], []
     for i in range(RUNS):
         ctx = await b.new_context(**p.devices['iPhone 13'], bypass_csp=True, service_workers='block')
+        await signin_seen(ctx)
         await ctx.add_init_script(INIT)
         pg = await ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
