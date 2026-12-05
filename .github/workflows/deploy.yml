@@ -50,8 +50,8 @@ jobs:
       # Copies the stroke data, builds the dictionary, type-checks and builds into dist/.
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://batewrvhpnliuqaaavfe.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_1lEtpyIVgp91xbhOf-voRg_pRsP1Z3y' }}
           VITE_APPLE_SIGNIN: ${{ vars.APPLE_SIGNIN }}
       # A secret key value (not the bare prefix a library may contain) or a legacy service_role JWT must never ship.
       - name: No secret keys in the site
